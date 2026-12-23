@@ -218,7 +218,7 @@ class BackupTest {
             val manager = shadowOf(app.getSystemService(NotificationManager::class.java)!!)
             val raw = Raw(now,0,1,51,android.os.BatteryManager.BATTERY_STATUS_DISCHARGING,4000,30.0,0,-763,5_100_000,null,null,emptyMap(),"")
             val s = Session(now-1000,0,51,null,now,1000,51,null,null,true,30.0,span=1000)
-            val live = Live(raw,s,-763.0,-3.052,"正在估算",null,null,Calibration(),true,ChargePercent(51.0,LevelSource.WHOLE))
+            val live = Live(raw,s,-763.0,-3.052,Eta.UNKNOWN,null,null,Calibration(),true,ChargePercent(51.0,LevelSource.WHOLE))
             notices.update(live)
             val first = manager.getNotification(101)
             notices.update(live.copy(watts=-4.0))

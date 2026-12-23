@@ -9,8 +9,8 @@ data class CapacityStats(val design: DesignCapacity, private val candidates: Lis
     val check = reference?.let { design.suspicious(it.toDouble()) } == true ||
         candidates.firstOrNull()?.let(design::suspicious) == true
     val prompt = when {
-        check -> "请核对电池容量"
-        design.mah == null -> "需要电池容量"
+        check -> tr(R.string.capacity_check)
+        design.mah == null -> tr(R.string.capacity_needed)
         else -> null
     }
 

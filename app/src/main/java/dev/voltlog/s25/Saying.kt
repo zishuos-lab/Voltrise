@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,9 +67,9 @@ internal fun usageSaying(rows: List<LevelPoint>, now: Long, zone: ZoneId = ZoneI
         if (night != null && nights.size >= ENOUGH_DAYS) {
             val usual = median(nights.map { it.used })
             if (night.used >= usual + 4 && night.used >= usual * 1.5) return Saying(
-                "昨晚掉了 ${night.used}%，平时约 ${usual.f(0)}%",
-                "半夜 0 点到 6 点没有插电，用掉了 ${night.used}%。之前 ${nights.size} 个没插电的晚上，一般用掉 ${usual.f(0)}%。\n\n" +
-                    "可能有应用在后台忙，也可能是信号不好。Voltrise 只能看到总的耗电，看不出是哪个应用。",true)
+                tr(R.string.say_night,night.used,usual.f(0)),
+                tr(R.string.say_night_text,night.used,nights.size,usual.f(0)) + "\n\n" +
+                    tr(R.string.say_night_why),true)
         }
     }
     val clock = moment.toLocalTime()
@@ -79,12 +78,12 @@ internal fun usageSaying(rows: List<LevelPoint>, now: Long, zone: ZoneId = ZoneI
     val past = (1L..PAST_DAYS).mapNotNull { use(it,midnight,clock) }
     if (past.size < ENOUGH_DAYS) return null
     val usual = median(past.map { it.used })
-    val detail = "今天到 ${stamp(now,"HH:mm")} 用掉了 ${current.used}%。之前 ${past.size} 天，到这个时间一般用掉 ${usual.f(0)}%。\n\n" +
-        "只算没插电时用掉的电，中途充过电也不影响。记录不全的日子不参与比较。"
+    val detail = tr(R.string.say_day_text,stamp(now,"HH:mm"),current.used,past.size,usual.f(0)) + "\n\n" +
+        tr(R.string.say_day_how)
     return when {
-        current.used >= usual + 8 && current.used >= usual * 1.3 -> Saying("今天用得比平时快",detail,true)
-        current.used <= usual - 8 && current.used <= usual * .7 -> Saying("今天比平时省电",detail)
-        else -> Saying("今天用得和平时差不多",detail)
+        current.used >= usual + 8 && current.used >= usual * 1.3 -> Saying(tr(R.string.say_fast),detail,true)
+        current.used <= usual - 8 && current.used <= usual * .7 -> Saying(tr(R.string.say_slow),detail)
+        else -> Saying(tr(R.string.say_same),detail)
     }
 }
 
@@ -93,17 +92,17 @@ internal fun liveSaying(l: Live, c: Config, charge: FullCharge?): Saying? {
     val r = l.raw
     val temp = r.temp
     if (temp != null && temp >= c.heat) return Saying(
-        if (r.kind != 0) "电池有点热，可以先拔线凉一凉" else "电池有点热，先歇一会儿再用",
-        "现在 ${temp.f()} °C。提醒温度设的是 ${c.heat} °C，可以在「充电和温度提醒」里改。",true)
+        if (r.kind != 0) tr(R.string.say_hot_plugged) else tr(R.string.say_hot),
+        tr(R.string.say_hot_text,temp.f(),c.heat),true)
     if (r.kind == 0) return null
     val left = l.remainingMs
     val goal = l.targetMs
     return when {
-        l.slow -> Saying("充进去的没有用掉的多","可以先放下手机，或者换一个功率大些的充电器。接电脑的 USB 口充电本来就慢。",true)
-        r.level >= 100 && charge != null -> Saying("从 ${charge.from}% 充满，用了 ${duration(charge.ms)}")
+        l.slow -> Saying(tr(R.string.say_weak),tr(R.string.say_weak_text),true)
+        r.level >= 100 && charge != null -> Saying(tr(R.string.say_done,charge.from,duration(charge.ms)))
         r.level >= 100 || left == null -> null
-        goal != null && goal < left -> Saying("大约 ${stamp(r.time+goal,"HH:mm")} 到 ${c.limit}%，${stamp(r.time+left,"HH:mm")} 充满")
-        else -> Saying("大约 ${stamp(r.time+left,"HH:mm")} 充满")
+        goal != null && goal < left -> Saying(tr(R.string.say_goal,stamp(r.time+goal,"HH:mm"),c.limit,stamp(r.time+left,"HH:mm")))
+        else -> Saying(tr(R.string.say_full,stamp(r.time+left,"HH:mm")))
     }
 }
 
@@ -119,9 +118,9 @@ internal fun fullCharge(rows: List<Point>, start: Long, from: Int): FullCharge? 
 internal fun SayingRow(s: Saying) {
     val context = LocalContext.current
     val tint = if (s.warn) Amber else Mint
-    val detail = s.detail?.let { deviceText(it) }
+    val detail = s.detail?.let { it }
     Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).then(if (detail == null) Modifier else Modifier.clickable(role = Role.Button) {
-        android.app.AlertDialog.Builder(context).setTitle(s.text).setMessage(detail).setPositiveButton("知道了",null).show()
+        android.app.AlertDialog.Builder(context).setTitle(s.text).setMessage(detail).setPositiveButton(tr(R.string.got_it),null).show()
     }).padding(horizontal = 19.dp,vertical = 9.dp).testTag("saying"),verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(23.dp).background(tint.copy(alpha = .14f),CircleShape)) {
             val u = size.width / 23f

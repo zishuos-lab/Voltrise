@@ -24,7 +24,32 @@ internal object WidgetWords {
         "大?暴雨|零星阵雨|局部阵雨|强阵雨|小阵雨|[小中大阵]雨|毛毛雨|细雨|雨|" +
         "浓雾|薄雾|大雾|雾霾|雾|霾|沙尘暴|沙尘|浮尘|扬沙|" +
         "晴间多云|晴转多云|局部多云|部分多云|大部多云|多云间晴|多云转晴|大部晴朗|多云|阴天|阴|晴朗|晴天|晴|大风|有风")
-    private val degrees = Regex("(-|−|零下)? ?(\\d{1,2}) ?(°|˚|º|℃|度)")
+    private val degrees = Regex("(-|−|零下)? ?(?<!\\d)(\\d{1,3}) ?(°|˚|º|℃|度)")
+
+    // The same for a phone in another language: English, Russian, Spanish and Arabic word stems.
+    private val stems = listOf(
+        95 to "thunder|гроз|tormenta|رعد",
+        66 to "freezing rain|ледян\\w* дожд|lluvia helada|مطر متجمد",
+        71 to "snow|sleet|flurr|blizzard|снег|метел|nieve|nevad|ثلج|ثلوج",
+        61 to "rain|shower|drizzle|дожд|ливен|ливн|морос|lluvia|chubasco|llovizna|aguacero|مطر|أمطار|زخات|رذاذ",
+        45 to "fog|mist|haze|hazy|smog|sandstorm|dust storm|туман|дымк|мгла|niebla|neblina|bruma|ضباب|عاصفة رملية",
+        3 to "overcast|mostly cloudy|пасмурн|преимущественно облачно|cubierto|mayormente nublado|غائم كلي",
+        2 to "cloud|partly|windy|облач|ветрено|nublado|nubos|nubes|parcialmente|ventoso|غائم|غيوم|سحب|عاصف",
+        1 to "mostly sunny|mostly clear|преимущественно ясно|mayormente soleado|mayormente despejado",
+        0 to "sunny|clear|ясно|солнечн|soleado|despejado|مشمس|صحو|صاف").map { (code,words) -> code to Regex(words) }
+    private val heavy = Regex("heavy|blizzard|сильн|fuerte|intens|غزير|شديد|كثيف")
+    private val light = Regex("light|flurr|drizzle|небольш|слаб|морос|liger|débil|llovizna|خفيف|رذاذ")
+    // Labels and sentences about something else than the weather right now.
+    private val other = Regex("tonight|tomorrow|later|expect|chance|probab|завтра|позже|ночью|ожида|вероятн|" +
+        "mañana|esta noche|tarde|غد|الليلة|لاحق|احتمال|متوقع")
+    private fun foreign(label: String): Int? {
+        val s = label.lowercase()
+        if (s.length > 32 || s.any { it.isDigit() } || other.containsMatchIn(s)) return null
+        val base = stems.firstOrNull { it.second.containsMatchIn(s) }?.first ?: return null
+        val strength = if (heavy.containsMatchIn(s)) 2 else if (light.containsMatchIn(s)) 0 else 1
+        return if (base == 71 || base == 61) base + 2 * strength else base
+    }
+    private fun ascii(s: String) = buildString { for (c in s) append(if (c in '\u0660'..'\u0669') '0' + (c - '\u0660') else c) }
 
     // The closest scene for the phone's own words.
     fun code(name: String) = when {
@@ -45,13 +70,17 @@ internal object WidgetWords {
     fun parse(pieces: List<Piece>, now: Long): Weather? {
         // The current values come first on the widget, forecasts after them.
         val order = pieces.sortedBy { if ("current" in it.id) 0 else if ("hourly" in it.id || "daily" in it.id) 2 else 1 }
-        val words = order.flatMap { listOf(it.said,it.text) }.filter { it.isNotBlank() }
+        val words = order.flatMap { listOf(it.said,it.text) }.filter { it.isNotBlank() }.map(::ascii)
         // Long sentences such as "今晚可能有雨" are about later, so short labels are tried first.
         val name = (words.filter { it.length <= 6 } + words.filter { it.length in 7..30 && degrees.containsMatchIn(it) })
-            .firstNotNullOfOrNull { condition.find(it)?.value } ?: return null
+            .firstNotNullOfOrNull { condition.find(it)?.value }
+        // Only the short label itself, or a short part of "29°, Light rain".
+        val label = if (name != null) null else (words.filter { it.length <= 32 } + words.filter { degrees.containsMatchIn(it) })
+            .flatMap { it.split(',','،','\n',';') }.map { it.trim() }.firstOrNull { foreign(it) != null }
+        val seen = name?.let(::code) ?: label?.let(::foreign) ?: return null
         val temp = words.firstNotNullOfOrNull { degrees.find(it) } ?: return null
-        val n = temp.groupValues[2].toDouble()
-        return Weather(code(name),if (temp.groupValues[1].isEmpty()) n else -n,now,name)
+        val n = temp.groupValues[2].toDouble().let { if (it > 57) (it - 32) / 1.8 else it } // above 57 it can only be °F
+        return Weather(seen,if (temp.groupValues[1].isEmpty()) n else -n,now,name ?: label)
     }
     fun collect(v: View): List<Piece> {
         if (v.visibility != View.VISIBLE) return emptyList()

@@ -3,6 +3,8 @@ package dev.voltlog.s25
 import org.junit.Test
 import org.junit.Assert.*
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class UpdateTest {
     @Test fun wattsKeepTheirDirection() {
         assertEquals("耗电 1.64 W",powerText(power(-400.0,4100)))

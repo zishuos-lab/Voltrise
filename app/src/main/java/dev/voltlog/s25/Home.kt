@@ -16,7 +16,13 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,8 +42,8 @@ private fun wallEnd(time:Long,ms:Long):String {
     val sign = when ((Instant.ofEpochMilli(time+ms).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay() -
         Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()).toInt()) {
         0 -> ""
-        1 -> "明天 "
-        else -> stamp(time+ms,"M月d日 ")
+        1 -> "${tr(R.string.tomorrow)} "
+        else -> dayStamp(time+ms) + " "
     }
     return sign + stamp(time+ms,"HH:mm")
 }
@@ -58,7 +64,7 @@ private fun Metric(title:String,value:String,color:Color,tag:String,modifier:Mod
         }
         Text(value,Modifier.testTag(tag),fontSize=if (tag=="health" && value.length>=6 && !value.endsWith('%')) 16.sp else 18.sp,fontWeight=FontWeight.SemiBold,
             textAlign=androidx.compose.ui.text.style.TextAlign.Center,
-            letterSpacing=(-.4).sp,color=if (color==Amber) Amber else White)
+            letterSpacing=if (Words.rtl) 0.sp else (-.4).sp,color=if (color==Amber) Amber else White)
     }
 }
 
@@ -69,17 +75,17 @@ private fun Snapshot(l:Live,c:Config,caps:CapacityStats,weather:Weather?,saying:
     val dark=Base.luminance()<.3f
     val ink=if(dark) Color(0xFFF6F6FF) else Color(0xFF222447)
     val plugged=r.plugged!=0
-    val health=caps.health(l.soh) ?: if (l.noHealthSource) Availability.ABSENT.label else caps.prompt ?: "了解中"
-    val eta=if(l.status=="已充满" && plugged) "可以拔线了" else l.eta.replace(Regex(" 分$")," 分钟").replace("预计可用","大约还能用")
-    val timingNote = deviceText("\n\n使用手机和温度变化都会影响预计时间。")
+    val health=caps.health(l.soh) ?: if (l.noHealthSource) Availability.ABSENT.label else caps.prompt ?: tr(R.string.learning_short)
+    val eta=l.etaHome
+    val timingNote = tr(R.string.time_note)
     val details = {
-        AlertDialog.Builder(context).setTitle("电量与时间")
-            .setMessage("当前电量 ${r.level}%"+"\n\n"+l.eta+
-                (l.remainingMs?.let { "\n预计"+(if(plugged) "充满时间" else "可用至")+"  "+wallEnd(r.time,it) } ?: "")+
-                (l.targetMs?.let { "\n达到 ${c.limit}% 约需 "+duration(it) } ?: "")+
-                (r.counter?.takeIf { l.hasMeter && !l.calibration.relative }?.let { "\n剩余电量  "+(it/1000.0).f(0)+" mAh" } ?: "")+
-                timingNote)
-            .setPositiveButton("知道了",null).show()
+        AlertDialog.Builder(context).setTitle(tr(R.string.level_and_time))
+            .setMessage(listOfNotNull(tr(R.string.level_now,r.level),"",l.etaText,
+                l.remainingMs?.let { (if(plugged) tr(R.string.full_at) else tr(R.string.lasts_until))+"  "+wallEnd(r.time,it) },
+                l.targetMs?.let { tr(R.string.goal_in,c.limit,duration(it)) },
+                r.counter?.takeIf { l.hasMeter && !l.calibration.relative }?.let { "${tr(R.string.charge_left)}  "+(it/1000.0).f(0)+" mAh" },
+                "",timingNote).joinToString("\n"))
+            .setPositiveButton(tr(R.string.got_it),null).show()
         Unit
     }
     Group {
@@ -90,17 +96,28 @@ private fun Snapshot(l:Live,c:Config,caps:CapacityStats,weather:Weather?,saying:
             else Modifier.pointerInput(review) {
                 detectHorizontalDragGestures { change,x -> change.consume(); review.share+=x/size.width }
             }).testTag("reading")) {
-            if(review==null) Horizon(r.level/100f,plugged,Modifier.matchParentSize(),weather,l.flow)
-            else Horizon(review.level/100f,wired,Modifier.matchParentSize(),calm=true)
+            if(review==null) Horizon(r.level/100f,plugged,Modifier.matchParentSize().mirrored(),weather,l.flow)
+            else Horizon(review.level/100f,wired,Modifier.matchParentSize().mirrored(),calm=true)
             Column(Modifier.fillMaxWidth().padding(start=21.dp,end=18.dp,top=17.dp,bottom=118.dp)) {
-                Row(verticalAlignment=Alignment.CenterVertically) {
+                val heading=review?.label ?: l.heading
+                val sky=weather?.takeIf { review==null }
+                val headingStyle=TextStyle(fontSize=15.sp,lineHeight=21.sp,fontWeight=FontWeight.Medium)
+                val measurer=rememberTextMeasurer()
+                BoxWithConstraints { val room=maxWidth; Row(verticalAlignment=Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).background(if(wired) Color(0xFF14AC84) else Blue,CircleShape))
                     Spacer(Modifier.width(7.dp))
-                    Text(review?.label ?: l.heading,Modifier.weight(1f).testTag("heading"),color=ink,fontSize=15.sp,lineHeight=21.sp,fontWeight=FontWeight.Medium)
-                    if (weather!=null && review==null) Text(weather.text,Modifier.testTag("weather")
-                        .background(if(dark) Color(0x8C191D3D) else Color(0xA6FFFFFF),CircleShape).padding(horizontal=10.dp,vertical=2.dp),
-                        color=ink,fontSize=14.sp,lineHeight=20.sp)
-                }
+                    Text(heading,Modifier.weight(1f).testTag("heading"),color=ink,fontSize=15.sp,lineHeight=21.sp,fontWeight=FontWeight.Medium)
+                    if (sky!=null) {
+                        // Next to a long charger name only the temperature is written, the picture shows the rest.
+                        val width=with(LocalDensity.current) { (room-34.dp).roundToPx() }-
+                            measurer.measure(sky.text,TextStyle(fontSize=14.sp)).size.width
+                        val fits=width>0 && measurer.measure(heading,headingStyle,constraints=Constraints(maxWidth=width))
+                            .let { it.lineCount<=2 && it.multiParagraph.minIntrinsicWidth<=width }
+                        Text(if(fits) sky.text else sky.degrees ?: sky.text,Modifier.testTag("weather").semantics { contentDescription=sky.text }
+                            .background(if(dark) Color(0x8C191D3D) else Color(0xA6FFFFFF),CircleShape).padding(horizontal=10.dp,vertical=2.dp),
+                            color=ink,fontSize=14.sp,lineHeight=20.sp)
+                    }
+                } }
                 Text(if(review==null) "${r.level}%" else past?.let { "${it.level}%" } ?: "—",Modifier.testTag("levelPercent").padding(vertical=3.dp),
                     fontSize=46.sp,letterSpacing=(-1.8).sp,fontWeight=FontWeight.Bold,lineHeight=54.sp,color=ink)
                 Text(review?.state ?: eta,Modifier.fillMaxWidth(if(l.slow || review!=null) .93f else .78f),color=ink,fontSize=16.sp,lineHeight=21.sp,fontWeight=FontWeight.Medium)
@@ -110,10 +127,10 @@ private fun Snapshot(l:Live,c:Config,caps:CapacityStats,weather:Weather?,saying:
         if(review!=null) { ReviewBar(review); return@Group }
         if(saying!=null) { SayingRow(saying); RowDivider(false) }
         Row(Modifier.fillMaxWidth().padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically) {
-            Metric("电池温度",r.temp?.let { it.f()+" °C" } ?: l.calibration.availability(false).label,
+            Metric(tr(R.string.battery_temperature),r.temp?.let { it.f()+" °C" } ?: l.calibration.availability(false).label,
                 if((r.temp ?: 0.0)>=c.heat) Amber else Color(0xFFF79955),"temp",Modifier.weight(1f)) { go(Screen.HEALTH) }
             VerticalDivider(Modifier.height(32.dp))
-            Metric(if (l.soh==null && caps.prompt==null && caps.average!=null) "健康度·估算" else "电池健康",health,Color(0xFF2EB891),
+            Metric(if (l.soh==null && caps.prompt==null && caps.average!=null) tr(R.string.health_estimate) else tr(R.string.battery_health),health,Color(0xFF2EB891),
                 "health",Modifier.weight(1f)) { go(Screen.HEALTH) }
         }
         RowDivider(false)
@@ -131,8 +148,8 @@ private fun Snapshot(l:Live,c:Config,caps:CapacityStats,weather:Weather?,saying:
 
 internal fun gapRange(gap: RecordingGap, withDate: Boolean = false): String {
     val overnight = stamp(gap.start,"yyyyMMdd") != stamp(gap.end,"yyyyMMdd")
-    fun label(time: Long, date: Boolean) = stamp(time,if (date) "M月d日 HH:mm" else "HH:mm")
-    return label(gap.start,withDate || overnight) + " 到 " + label(gap.end,overnight)
+    fun label(time: Long, date: Boolean) = (if (date) dayStamp(time) + " " else "") + stamp(time,"HH:mm")
+    return tr(R.string.from_to,label(gap.start,withDate || overnight),label(gap.end,overnight))
 }
 
 @Composable
@@ -172,7 +189,7 @@ fun Home(host:BatteryActivity) {
             val rows=runCatching { withContext(Dispatchers.IO) { app.dao.readings(now-REVIEW_MS,now) } }.getOrDefault(emptyList())
             review=Review.of(rows,now)
             if (review==null) host.runOnUiThread {
-                android.widget.Toast.makeText(host,"记录还太少，用一阵子再来回看",android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(host,tr(R.string.review_too_early),android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -197,25 +214,25 @@ fun Home(host:BatteryActivity) {
     Page {
         if(l!=null) Snapshot(l,c,caps,sky.weather?.takeIf { sky.on && it.usable(System.currentTimeMillis()) },
             liveSaying(l,c,full) ?: usage.takeIf { l.raw.kind==0 },review,look,go) else Sheet {
-            Title(if(running) "正在读取电池…" else "监测已停止")
-            if(!running) Button(onClick={app.monitor(true)}) { Text("开始监测") }
+            Title(if(running) tr(R.string.reading_battery) else tr(R.string.monitoring_off))
+            if(!running) Button(onClick={app.monitor(true)}) { Text(tr(R.string.monitoring_start)) }
             else LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         if (!host.allowed || !host.unrestricted) Group {
-            if (!host.allowed) SettingRow(Symbol.BELL,"开启通知","接收充电和高温提醒",host::notifications)
+            if (!host.allowed) SettingRow(Symbol.BELL,tr(R.string.notify_on),tr(R.string.notify_on_note),host::notifications)
             if (!host.allowed && !host.unrestricted) RowDivider()
-            if (!host.unrestricted) SettingRow(Symbol.SHIELD,"允许后台运行","点这里并选择允许，熄屏也能继续记录",host::optimize)
+            if (!host.unrestricted) SettingRow(Symbol.SHIELD,tr(R.string.background_allow),tr(R.string.background_allow_note),host::optimize)
         }
         val gap = notice
         if (gap != null) {
             Sheet {
-                Title("记录中断了 ${missingTime(gap.end-gap.start)}")
-                Hint(gapRange(gap) + "，" + gap.reason.detail + "。")
+                Title(tr(R.string.gap_title,missingTime(gap.end-gap.start)))
+                Hint(tr(R.string.gap_line,gapRange(gap),gap.reason.detail))
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End,
                     verticalAlignment=Alignment.CenterVertically) {
-                    TextButton(onClick={ notice=null }) { Text("知道了") }
+                    TextButton(onClick={ notice=null }) { Text(tr(R.string.got_it)) }
                     Spacer(Modifier.width(10.dp))
-                    Button(onClick={ notice=null; go(Screen.ACCESS) }) { Text("去设置") }
+                    Button(onClick={ notice=null; go(Screen.ACCESS) }) { Text(tr(R.string.go_settings)) }
                 }
             }
         } else if (l != null) {
@@ -235,49 +252,49 @@ fun LivePage(app:VoltApp) {
     val l=live
     val records=displayRecords(app,l?.session)
     Page {
-        if(l==null) Sheet { Hint("请先在首页开启监测。") } else {
+        if(l==null) Sheet { Hint(tr(R.string.monitoring_first)) } else {
             val r=l.raw
             val s=records.firstOrNull { !it.closed } ?: l.session
             Sheet {
-                Title(if (r.kind==0) "剩余时长" else "充电时间")
-                Text(l.eta,fontSize=22.sp,fontWeight=FontWeight.Bold,color=Blue)
-                l.remainingMs?.let { PairLine(if (r.kind==0) "预计可用至" else "预计充满时间",wallEnd(r.time,it)) }
-                l.targetMs?.let { PairLine("充至 ${c.limit}% 还需",duration(it)) }
-                Help("预计时间准确吗？",deviceText("手机会根据最近的充电速度更新预计时间。温度、正在使用的应用和电池保护设置都可能影响结果。"))
+                Title(if (r.kind==0) tr(R.string.time_left) else tr(R.string.charging_time))
+                Text(l.etaText,fontSize=22.sp,fontWeight=FontWeight.Bold,color=Blue)
+                l.remainingMs?.let { PairLine(if (r.kind==0) tr(R.string.lasts_until) else tr(R.string.full_at),wallEnd(r.time,it)) }
+                l.targetMs?.let { PairLine(tr(R.string.goal_remaining,c.limit),duration(it)) }
+                Help(tr(R.string.time_help),tr(R.string.time_help_text))
             }
             Sheet {
-                Title("实时数据")
+                Title(tr(R.string.live_data))
                 // The value already says which way it flows, so the title never has to flip while plugged in.
-                PairLine(if (l.averageMs>0) "平均功率" else if (r.kind==0) "耗电功率" else "实时功率",
+                PairLine(if (l.averageMs>0) tr(R.string.power_average) else if (r.kind==0) tr(R.string.power_drain) else tr(R.string.power_live),
                     l.powerValue,if((l.watts ?: 0.0) > 0) Mint else Blue)
-                if (l.averageMs>0) Hint("按最近 ${timeSpan(l.averageMs)} 的电荷量变化计算。")
-                if (l.watts==null) Hint(if (l.noHealthSource) "暂时读不到有效数据。之后有了读数会自动更新。" else LEARNING_NOTE)
-                PairLine("电流",l.ma?.let { (if (it > 0) "+" else "") + it.f(1) + " mA" }
+                if (l.averageMs>0) Hint(tr(R.string.power_from_change,timeSpan(l.averageMs)))
+                if (l.watts==null) Hint(if (l.noHealthSource) tr(R.string.power_none) else LEARNING_NOTE)
+                PairLine(tr(R.string.current),l.ma?.let { (if (it > 0) "+" else "") + it.f(1) + " mA" }
                     ?: l.calibration.availability(false).label)
-                PairLine("电压",r.mv?.let { mv -> (mv/1000.0).f(3)+" V" } ?: "—")
-                PairLine("温度",r.temp?.let { it.f()+" °C" } ?: "—",if ((r.temp ?: 0.0) >= c.heat) Amber else White)
-                Hint("更新于 ${stamp(r.time)}")
+                PairLine(tr(R.string.voltage),r.mv?.let { mv -> (mv/1000.0).f(3)+" V" } ?: "—")
+                PairLine(tr(R.string.temperature),r.temp?.let { it.f()+" °C" } ?: "—",if ((r.temp ?: 0.0) >= c.heat) Amber else White)
+                Hint(tr(R.string.updated_at,stamp(r.time)))
 
             }
-            Sheet { Title(if(s.kind==0) "本次未充电" else "本次充电"); SessionStats(s,true) }
+            Sheet { Title(if(s.kind==0) tr(R.string.this_use) else tr(R.string.this_charge)); SessionStats(s,true) }
         }
     }
 }
 
 @Composable
 fun SessionStats(s: Session, live: Boolean = false) {
-    PairLine("电量变化","${s.initial}% → ${s.level}%  (${if (s.level > s.initial) "+" else ""}${s.level - s.initial}%)")
-    PairLine("记录时长",timeSpan(s.span))
+    PairLine(tr(R.string.level_change),ltr("${s.initial}% → ${s.level}%  (${if (s.level > s.initial) "+" else ""}${s.level - s.initial}%)"))
+    PairLine(tr(R.string.recorded_for),timeSpan(s.span))
     val consumed = s.net?.let { it < 0 } ?: (s.kind == 0)
-    PairLine(if (consumed) "消耗电量" else "充进电量",
-        s.net?.let { "${abs(it).f()} mAh" } ?: "数据不足", Mint)
-    PairLine("亮屏",timeSpan(s.screenTime))
-    PairLine("熄屏",timeSpan(s.span - s.screenTime))
-    PairLine("最高温度",s.maxTemp?.let { "${it.f()} °C" } ?: "—")
+    PairLine(if (consumed) tr(R.string.charge_used) else tr(R.string.charge_added),
+        s.net?.let { "${abs(it).f()} mAh" } ?: tr(R.string.not_enough), Mint)
+    PairLine(tr(R.string.screen_on),timeSpan(s.screenTime))
+    PairLine(tr(R.string.screen_off),timeSpan(s.span - s.screenTime))
+    PairLine(tr(R.string.temperature_max),s.maxTemp?.let { "${it.f()} °C" } ?: "—")
     if (s.kind != 0) {
-        PairLine("充电模式",if (live) modeTitle(s) else recordTitle(s))
-        if (modeChanged(s)) Hint("充电中档位有变化")
-        PairLine("最高充电功率",s.peakW?.let { "${it.f(2)} W" } ?: "—")
+        PairLine(tr(R.string.charge_mode),if (live) modeTitle(s) else recordTitle(s))
+        if (modeChanged(s)) Hint(tr(R.string.mode_changed))
+        PairLine(tr(R.string.power_max),s.peakW?.let { "${it.f(2)} W" } ?: "—")
 
     }
 }

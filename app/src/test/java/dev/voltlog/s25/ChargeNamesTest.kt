@@ -5,6 +5,8 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class ChargeNamesTest {
     @Before @After fun reset() { BrandCharging.learned = emptyMap() }
     private val odd = ChargerSignal(1,"5","true","1","50")
@@ -94,6 +96,6 @@ class ChargeNamesTest {
     @Test fun namesAreTidied() {
         assertEquals("超级 快充",cleanName("  超级 \n 快充 "))
         assertEquals("",cleanName("   "))
-        assertEquals(MAX_NAME,cleanName("长".repeat(50)).length)
+        assertEquals(MAX_NAME,cleanName("长".repeat(MAX_NAME + 10)).length)
     }
 }

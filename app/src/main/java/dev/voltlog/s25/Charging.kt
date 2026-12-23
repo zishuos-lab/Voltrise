@@ -8,14 +8,33 @@ import kotlin.math.roundToInt
 const val LOCK_MS = 180_000L
 const val SOH_ID = 10 // AOSP BatteryManager, not a public constant in SDK 37.
 
-enum class Mode(val label: String, val rank: Int, val wireless: Boolean = false) {
-    UNKNOWN("待识别", -1), NORMAL("普通充电", 0), FAST("快速充电器", 1),
-    SUPER("超级快速充电器", 2), SUPER2("超级快速充电器 2.0", 3),
-    WIRELESS("无线充电", 0, true), WIRELESS_FAST("无线快充", 1, true)
+enum class Mode(private val words: Int, val rank: Int, val wireless: Boolean = false) {
+    UNKNOWN(R.string.mode_unknown, -1), NORMAL(R.string.plain_charging, 0), FAST(R.string.fast_charger, 1),
+    SUPER(R.string.super_charger, 2), SUPER2(R.string.super_charger_2, 3),
+    WIRELESS(R.string.wireless_charging, 0, true), WIRELESS_FAST(R.string.mode_wireless_fast, 1, true);
+    val label get() = tr(words)
 }
-enum class Basis(val label: String) {
-    NONE("等待证据"), CELL("电池端峰值推测"), DUMP("dumpsys 协商值推测"),
-    LIMIT("系统协商值推测"), TEXT("系统文字提示"), RULE("本机字段映射"), BROADCAST("系统充电字段")
+enum class Basis(private val words: Int) {
+    NONE(R.string.basis_none), CELL(R.string.basis_cell), DUMP(R.string.basis_dump),
+    LIMIT(R.string.basis_limit), TEXT(R.string.basis_text), RULE(R.string.basis_rule), BROADCAST(R.string.basis_broadcast);
+    val label get() = tr(words)
+}
+// Charger names this app knows, with the full line a Samsung phone shows while one is plugged in.
+// Both follow Samsung's battery settings (com.samsung.android.lool) in every language.
+// A name the user picked is saved as text, so it is looked up here again after a language change.
+enum class Preset(val words: Int, val connected: Int? = null) {
+    PLAIN(R.string.plain_charging,R.string.charger_connected), FAST(R.string.fast_charger,R.string.fast_charger_connected),
+    SUPER(R.string.super_charger,R.string.super_charger_connected), SUPER2(R.string.super_charger_2,R.string.super_charger_2_connected),
+    SUPER3(R.string.super_charger_3,R.string.super_charger_3_connected), PAD(R.string.pad,R.string.pad_connected),
+    PAD_FAST(R.string.pad_fast,R.string.pad_fast_connected), PAD_SUPER(R.string.pad_super,R.string.pad_super_connected),
+    AIR(R.string.wireless_charging), AIR_FAST(R.string.wireless_fast), QUICK(R.string.fast_charging), RAPID(R.string.super_fast_charging), FLASH(R.string.super_flash_charging);
+    val label get() = tr(words)
+    companion object {
+        private val meaning: Map<String,Preset> by lazy { buildMap { for (p in Preset.entries) for (w in Words.everywhere(p.words)) putIfAbsent(w,p) } }
+        fun of(name: String) = meaning[name]
+        // SUPERVOOC and SuperCharge are brand names. Whoever typed one saw it on the phone, so it stays.
+        fun shown(name: String) = of(name)?.takeUnless { (it == RAPID || it == FLASH) && name.all { c -> c.code < 128 } }?.label ?: name
+    }
 }
 data class Evidence(val mode: Mode = Mode.UNKNOWN, val basis: Basis = Basis.NONE, val watts: Double? = null)
 data class Rule(val key: String, val value: String, val mode: Mode)
@@ -33,27 +52,23 @@ object BrandCharging {
         Signature("4","true","1","38") to Mode.SUPER2, // measured with a third-party charger, FAST_45W
         Signature("3","true","1","38") to Mode.SUPER,  // measured, FAST_25W
         Signature("1","true","1","6") to Mode.FAST,    // measured, FAST
-        // FAST_12V measured for two minutes on 2026-12-20, user confirmed 快速充电器已连接.
+        // FAST_12V measured for two minutes on 2026-12-20, user confirmed the name.
         Signature("2","true","1","41") to Mode.FAST,
         Signature("0","false","1","4") to Mode.NORMAL  // measured on a PC USB port
     )
     // Never print a watt tier or a name from a power guess. These follow Samsung's battery
     // settings (com.samsung.android.lool, zh-rCN) without the "connected" part, for records.
-    private val labels = mapOf("samsung" to mapOf(Mode.NORMAL to "普通充电",Mode.FAST to "快速充电器",
-        Mode.SUPER to "超级快速充电器",Mode.SUPER2 to "超级快速充电器 2.0"))
-    // The full lines of that page, verbatim and with their own word order, while plugged in.
-    private val connected = mapOf("samsung" to mapOf("普通充电" to "充电器已连接","快速充电器" to "快速充电器已连接",
-        "超级快速充电器" to "已连接超级快速充电器","超级快速充电器 2.0" to "超级快速充电器 2.0 已连接",
-        "超级快速充电器 3.0" to "超级快速充电器 3.0 已连接","无线充电器" to "无线充电器已连接",
-        "快速无线充电器" to "快速无线充电器已连接","超级快速无线充电器" to "超级快速无线充电器已连接"))
+    private val labels = mapOf("samsung" to mapOf(Mode.NORMAL to Preset.PLAIN,Mode.FAST to Preset.FAST,
+        Mode.SUPER to Preset.SUPER,Mode.SUPER2 to Preset.SUPER2))
     // Plain charging reads differently on a USB port (checked on the phone, connected to a PC).
     private fun display(brand: String, name: String, plug: Int, closed: Boolean) = when {
-        brand.equals("samsung",true) && name == "普通充电" && plug == android.os.BatteryManager.BATTERY_PLUGGED_USB ->
-            if (closed) "USB" else "USB 已连接"
+        brand.equals("samsung",true) && Preset.of(name) == Preset.PLAIN && plug == android.os.BatteryManager.BATTERY_PLUGGED_USB ->
+            if (closed) "USB" else tr(R.string.usb_connected)
         closed -> name
-        else -> connected[brand.lowercase()]?.get(name) ?: name
+        brand.equals("samsung",true) -> Preset.of(name)?.connected?.let { tr(it) } ?: name
+        else -> name
     }
-    private fun label(brand: String, mode: Mode?) = labels[brand.lowercase()]?.get(mode)
+    private fun label(brand: String, mode: Mode?) = labels[brand.lowercase()]?.get(mode)?.label
     fun exact(brand: String, wireless: Boolean, fields: Map<String,String>): Mode? {
         if (wireless || !brand.equals("samsung", true)) return null
         val key = Signature(fields["charger_type"] ?: return null, fields["hv_charger"] ?: return null,
@@ -61,7 +76,7 @@ object BrandCharging {
         return samsung[key]
     }
     fun named(brand: String, s: ChargerSignal): String? =
-        measured(brand,s) ?: learned[s.key]?.name?.ifEmpty { null }
+        measured(brand,s) ?: learned[s.key]?.name?.ifEmpty { null }?.let(Preset::shown)
     private fun measured(brand: String, s: ChargerSignal): String? = label(brand, exact(brand,
         ChargerSignal.isWireless(s.key), buildMap {
             s.charger?.let { put("charger_type",it) }; s.hv?.let { put("hv_charger",it) }
@@ -89,15 +104,15 @@ object BrandCharging {
     private fun name(brand: String, s: Session, signal: ChargerSignal): String =
         named(brand,signal) ?: if (plainUsb(brand,s,signal)) "USB"
         else label(brand,s.mode).takeIf { s.basis == Basis.TEXT || s.basis == Basis.RULE } ?: generic(s.kind)
-    private fun generic(kind: Int) = if (kind == 2) "无线充电" else "有线充电"
+    private fun generic(kind: Int) = if (kind == 2) tr(R.string.wireless_charging) else tr(R.string.wired_charging)
 
     fun current(brand: String, s: Session): String = when {
-        s.kind == 0 -> "未充电"
+        s.kind == 0 -> tr(R.string.not_charging)
         s.signals == null -> legacy(brand,s.kind,s.mode,s.basis)
         // A joined row may end with a part that is still being detected.
-        s.spans.isEmpty() || (s.detecting && !s.closed) -> if (s.closed) generic(s.kind) else "正在识别"
+        s.spans.isEmpty() || (s.detecting && !s.closed) -> if (s.closed) generic(s.kind) else tr(R.string.identifying)
         else -> s.spans.last().signal.let { v ->
-            if (!s.closed && plainUsb(brand,s,v) && named(brand,v) == null) "USB 已连接"
+            if (!s.closed && plainUsb(brand,s,v) && named(brand,v) == null) tr(R.string.usb_connected)
             else display(brand,name(brand,s,v),v.plug,s.closed)
         }
     }
@@ -113,19 +128,19 @@ object BrandCharging {
 
     // Records made before 1.3.1 have no charger fields. Keep the name they always had.
     fun legacy(brand: String, kind: Int, mode: Mode, basis: Basis): String {
-        if (kind == 0) return "未充电"
+        if (kind == 0) return tr(R.string.not_charging)
         if (basis == Basis.BROADCAST || basis == Basis.TEXT || basis == Basis.RULE)
             if (mode == Mode.NORMAL) label(brand,mode)?.let { return it }
         return when {
-            kind == 2 -> "无线充电"
-            mode.rank >= 1 -> "快充"
-            else -> "普通充电"
+            kind == 2 -> tr(R.string.wireless_charging)
+            mode.rank >= 1 -> tr(R.string.quick_charging)
+            else -> tr(R.string.plain_charging)
         }
     }
 }
 
 data class Taught(val name: String, val at: Long)
-const val MAX_NAME = 12
+const val MAX_NAME = 60
 fun cleanName(v: String) = v.trim().replace(Regex("\\s+")," ").take(MAX_NAME).trim()
 
 object Charger {

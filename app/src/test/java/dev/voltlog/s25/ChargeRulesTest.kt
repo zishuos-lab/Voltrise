@@ -4,6 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 // Rules added in 1.3.1. Field values come from a Galaxy S25 Ultra on Android 17 / One UI 9.
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class ChargeRulesTest {
     private val fast45 = ChargerSignal(1,"4","true","1","38")
     private val fast25 = ChargerSignal(1,"3","true","1","38")

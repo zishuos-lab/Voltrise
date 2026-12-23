@@ -43,36 +43,39 @@ data class Weather(val code: Int, val temp: Double?, val at: Long, val name: Str
         65,67,75,82,86,96,99 -> 2
         else -> 0
     }
-    val label get() = name ?: when (code) {
-        0,1 -> "晴"
-        2 -> "多云"
-        45,48 -> "雾"
-        56,57,66,67 -> "冻雨"
-        51,53,55,61 -> "小雨"
-        63 -> "中雨"
-        65 -> "大雨"
-        71,77 -> "小雪"
-        73 -> "中雪"
-        75 -> "大雪"
-        80,81 -> "阵雨"
-        82 -> "强阵雨"
-        85 -> "阵雪"
-        86 -> "强阵雪"
-        in 95..99 -> "雷雨"
-        else -> "阴"
+    // The phone's own words, as long as this app speaks the phone's language.
+    val label get() = name?.takeIf { Words.likePhone } ?: when (code) {
+        0,1 -> tr(R.string.sky_clear)
+        2 -> tr(R.string.sky_cloudy)
+        45,48 -> tr(R.string.sky_fog)
+        56,57,66,67 -> tr(R.string.sky_freezing)
+        51,53,55,61 -> tr(R.string.sky_rain_light)
+        63 -> tr(R.string.sky_rain)
+        65 -> tr(R.string.sky_rain_heavy)
+        71,77 -> tr(R.string.sky_snow_light)
+        73 -> tr(R.string.sky_snow)
+        75 -> tr(R.string.sky_snow_heavy)
+        80,81 -> tr(R.string.sky_shower)
+        82 -> tr(R.string.sky_shower_heavy)
+        85 -> tr(R.string.sky_snow_shower)
+        86 -> tr(R.string.sky_snow_shower_heavy)
+        in 95..99 -> tr(R.string.sky_storm)
+        else -> tr(R.string.sky_overcast)
     }
-    val text get() = label + (temp?.let { " ${it.roundToInt()} °C" } ?: "")
+    val degrees get() = temp?.let { "${it.roundToInt()} °C" }
+    val text get() = label + (degrees?.let { " $it" } ?: "")
     fun usable(now: Long) = now - at in -60_000L..KEEP_MS
     companion object { const val KEEP_MS = 3 * 3600_000L }
 }
 
 data class Place(val name: String, val area: String, val lat: Double, val lon: Double)
 
-enum class Trouble(val text: String) {
-    PERMISSION("没有定位权限，可以手动选择城市"),
-    LOCATION("没有拿到位置，请打开手机定位，或手动选择城市"),
-    PHONE("没有读到手机天气，先用了备用天气来源"),
-    NETWORK("暂时连不上天气服务，稍后会再试")
+enum class Trouble(private val words: Int) {
+    PERMISSION(R.string.sky_no_permission),
+    LOCATION(R.string.sky_no_location),
+    PHONE(R.string.sky_no_phone),
+    NETWORK(R.string.sky_no_network);
+    val text get() = tr(words)
 }
 
 data class SkyState(
@@ -89,7 +92,7 @@ internal object OpenMeteo {
     // One decimal is about 10 km: enough for weather, and it does not give away an address.
     fun forecast(lat: Double, lon: Double) = String.format(Locale.US,
         "https://api.open-meteo.com/v1/forecast?latitude=%.1f&longitude=%.1f&current=weather_code,temperature_2m,precipitation,cloud_cover",lat,lon)
-    fun search(name: String) = "https://geocoding-api.open-meteo.com/v1/search?count=10&language=zh&format=json&name=" +
+    fun search(name: String) = "https://geocoding-api.open-meteo.com/v1/search?count=10&language=${Words.locale.language}&format=json&name=" +
         URLEncoder.encode(name,"UTF-8")
     fun weather(body: String, now: Long): Weather {
         val c = JSONObject(body).getJSONObject("current")
@@ -102,6 +105,7 @@ internal object OpenMeteo {
     // The service calls 0.1 mm an hour "drizzle", which nobody outside would call rain, and a
     // "shower" may have no water at all. Below RAIN_MM the clouds decide what is drawn.
     private const val RAIN_MM = 0.5
+    private const val HOME = "\u4e2d\u56fd" // China, as the service writes it in Chinese. Needless there.
     internal fun seen(code: Int, rate: Double?, cloud: Double): Int {
         val rain = code in 51..67 || code in 80..82
         if (!rain || rate == null || rate >= RAIN_MM) return code
@@ -114,7 +118,7 @@ internal object OpenMeteo {
             .map { r ->
                 val name = r.getString("name")
                 val country = r.optString("country")
-                val area = listOf(if (country == "中国") "" else country,r.optString("admin1"),r.optString("admin2"))
+                val area = listOf(if (country == HOME) "" else country,r.optString("admin1"),r.optString("admin2"))
                     .filter { it.isNotBlank() && it != name }.distinct().joinToString(" ")
                 Place(name,area,r.getDouble("latitude"),r.getDouble("longitude"))
             }.distinctBy { it.name to it.area }

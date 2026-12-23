@@ -13,16 +13,28 @@ import java.util.Locale
 import kotlin.math.abs
 
 fun Double.f(decimals: Int = 1) = String.format(Locale.US, "%.${decimals}f", this)
-fun stamp(t: Long, pattern: String = "HH:mm:ss"): String = DateTimeFormatter.ofPattern(pattern)
+fun stamp(t: Long, pattern: String = "HH:mm:ss"): String = DateTimeFormatter.ofPattern(pattern,Words.locale)
     .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(t))
 fun duration(ms: Long): String {
     val minutes = ms / 60000
     return when {
-        minutes < 1 -> "${ms / 1000} 秒"
-        minutes < 60 -> "$minutes 分"
-        else -> "${minutes / 60} 小时 ${minutes % 60} 分"
+        minutes < 1 -> tr(R.string.dur_s,ms / 1000)
+        minutes < 60 -> tr(R.string.dur_min,minutes)
+        else -> tr(R.string.dur_h_min,minutes / 60,minutes % 60)
     }
 }
+// The same with whole words, for the home page.
+fun durationLong(ms: Long): String {
+    val minutes = ms / 60000
+    return when {
+        minutes < 1 -> duration(ms)
+        minutes < 60 -> tr(R.string.long_min,minutes)
+        else -> tr(R.string.long_h_min,minutes / 60,minutes % 60)
+    }
+}
+// Dates in the order the language uses.
+fun dayStamp(t: Long): String = stamp(t,tr(R.string.pattern_day))
+fun dayTime(t: Long): String = stamp(t,tr(R.string.pattern_short)) + "  " + stamp(t,"HH:mm")
 // Home shows the tier in use now; history shows the one that lasted longest.
 fun modeTitle(s: Session, brand: String = Build.MANUFACTURER) = BrandCharging.current(brand,s)
 fun recordTitle(s: Session, brand: String = Build.MANUFACTURER) = BrandCharging.longest(brand,s)
@@ -36,7 +48,7 @@ data class Raw(
     val originalCounter: Long? = counter, val originalVoltage: Double? = mv?.toDouble(),
     val counterUnit: CounterUnit = CounterUnit.UNKNOWN
 ) {
-    val counterSource get() = originalCounter?.let { "$it ${counterUnit.label}" } ?: "不可用"
+    val counterSource get() = originalCounter?.let { "$it ${counterUnit.label}" } ?: tr(R.string.unavailable)
     val reportedPercent get() = if (reportedScale == 100) "${level}%"
         else (reportedLevel * 100.0 / reportedScale).f(2) + "%"
     val kind get() = when {
@@ -49,45 +61,46 @@ data class Raw(
         status == BM.BATTERY_STATUS_DISCHARGING && plugged == 0 -> -1
         else -> 0
     }
-    val statusLabel get() = when (status) {
-        BM.BATTERY_STATUS_CHARGING -> "充电中"
-        BM.BATTERY_STATUS_FULL -> "已充满"
-        BM.BATTERY_STATUS_NOT_CHARGING -> if (plugged != 0) "已接入 · 暂停充电" else "未充电"
-        BM.BATTERY_STATUS_DISCHARGING -> "未充电"
-        else -> "状态未知"
+    val power get() = when (status) {
+        BM.BATTERY_STATUS_CHARGING -> Power.CHARGING
+        BM.BATTERY_STATUS_FULL -> Power.FULL
+        BM.BATTERY_STATUS_NOT_CHARGING -> if (plugged != 0) Power.PAUSED else Power.IDLE
+        BM.BATTERY_STATUS_DISCHARGING -> Power.IDLE
+        else -> Power.UNKNOWN
     }
+    val statusLabel get() = power.label
     val limit get() = Charger.negotiated(maxCurrent, maxVoltage)
-    fun report(): String = """
-        |${Build.MODEL}  ·  Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}
-        |固件  ${Build.DISPLAY}
-        |${stamp(time,"yyyy-MM-dd HH:mm:ss")}  ·  $reportedPercent  $statusLabel
-        |CURRENT_NOW = ${current ?: "不可用"}
-        |CHARGE_COUNTER 原值 = $counterSource   统一为 ${counter?.let { "$it µAh" } ?: "不可用"}
-        |协商上限 = ${limit?.f(2) ?: "—"} W
-        |
-        |ACTION_BATTERY_CHANGED
-        |$typedExtras
-    """.trimMargin()
+    fun report(): String = listOf(
+        "${Build.MODEL}  ·  Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}",
+        tr(R.string.raw_firmware,Build.DISPLAY),
+        "${stamp(time,"yyyy-MM-dd HH:mm:ss")}  ·  $reportedPercent  $statusLabel",
+        "CURRENT_NOW = ${current ?: tr(R.string.unavailable)}",
+        tr(R.string.raw_counter,counterSource,counter?.let { "$it µAh" } ?: tr(R.string.unavailable)),
+        tr(R.string.raw_limit,limit?.f(2) ?: "—"),"","ACTION_BATTERY_CHANGED",typedExtras).joinToString("\n")
+}
+enum class Power(private val words: Int) {
+    CHARGING(R.string.status_charging), FULL(R.string.status_full), PAUSED(R.string.status_paused), IDLE(R.string.not_charging), UNKNOWN(R.string.status_unknown);
+    val label get() = tr(words)
 }
 data class Live(
     val raw: Raw, val session: Session, val ma: Double?, val watts: Double?,
-    val eta: String, val soh: Int?, val sohOrigin: String?, val calibration: Calibration,
+    val eta: Eta, val soh: Int?, val sohOrigin: String?, val calibration: Calibration,
     val screen: Boolean, val charge: ChargePercent,
     val remainingMs: Long? = null, val targetMs: Long? = null, val slow: Boolean = false,
     // Steady versions for titles and labels. The power value itself stays live.
-    val draining: Boolean = slow || (watts ?: 0.0) < 0, val status: String = raw.statusLabel, val averageMs: Long = 0
+    val draining: Boolean = slow || (watts ?: 0.0) < 0, val status: Power = raw.power, val averageMs: Long = 0
 )
 
 val Live.statusText get() = when {
-    raw.kind == 0 -> "未充电"
-    status == "已充满" -> status // The phone runs on the cable then; a small drain is normal.
-    draining -> "已连接电源"
-    else -> status
+    raw.kind == 0 -> tr(R.string.not_charging)
+    status == Power.FULL -> status.label // The phone runs on the cable then; a small drain is normal.
+    draining -> tr(R.string.power_connected)
+    else -> status.label
 }
 
 // The heading on the home page: the phone's own name for this charger, once it is known.
-private val plainNames = setOf("正在识别","有线充电","无线充电","普通充电","未充电")
-val Live.heading get() = if (raw.kind != 0 && !draining && status == "充电中")
+private val plainNames get() = setOf(tr(R.string.identifying),tr(R.string.wired_charging),tr(R.string.wireless_charging),tr(R.string.plain_charging),tr(R.string.not_charging))
+val Live.heading get() = if (raw.kind != 0 && !draining && status == Power.CHARGING)
     modeTitle(session).takeUnless { it in plainNames } ?: statusText else statusText
 // 0 when nothing goes into the battery, otherwise how strongly. Works without a power reading too.
 val Live.flow get() = when {
@@ -145,7 +158,7 @@ class Probe(private val context: Context) {
                 listOf("MANUFACTURER","MODEL_NAME","VOLTAGE_MIN_DESIGN") else emptyList()
         fun value(block: () -> Any?): String = runCatching {
             when (val raw = block()) {
-                Int.MIN_VALUE, Long.MIN_VALUE -> "$raw (不支持)"
+                Int.MIN_VALUE, Long.MIN_VALUE -> tr(R.string.raw_unsupported,raw)
                 null -> "null"
                 else -> raw?.toString() ?: "null"
             }
@@ -157,7 +170,7 @@ class Probe(private val context: Context) {
                     5, 7, 8 -> value { manager.getLongProperty(id) }
                     13, 14 -> if (Build.VERSION.SDK_INT >= 37) value { manager.getStringProperty(id) }
                         else "API < 37"
-                    11 -> if (!revealSerial) "已隐藏" else if (Build.VERSION.SDK_INT >= 35)
+                    11 -> if (!revealSerial) tr(R.string.hidden) else if (Build.VERSION.SDK_INT >= 35)
                         value { manager.getStringProperty(id) } else "API < 35"
                     else -> value { manager.getIntProperty(id) }
                 }
@@ -171,8 +184,8 @@ class Probe(private val context: Context) {
 
 // The ongoing notification. A full battery comes first: a weak port is no problem then.
 val Live.noticeText get() = when {
-    raw.kind != 0 && status == "已充满" -> status
-    slow -> "充电太慢"
-    raw.kind != 0 && draining -> "正在耗电"
+    raw.kind != 0 && status == Power.FULL -> status.label
+    slow -> tr(R.string.too_slow)
+    raw.kind != 0 && draining -> tr(R.string.draining)
     else -> statusText
 }

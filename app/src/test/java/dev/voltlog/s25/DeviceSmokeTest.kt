@@ -55,7 +55,7 @@ class DeviceSmokeTest {
         val raw = Raw(now,0,1,51,BM.BATTERY_STATUS_DISCHARGING,4000,30.0,0,-763,5100000,null,null,
             emptyMap(),"")
         val session = Session(now-1000,0,51,null,now,1000,51,null,null,true,30.0,span=1000)
-        val live = Live(raw,session,-763.0,-3.052,"正在估算",null,null,Calibration(),true,
+        val live = Live(raw,session,-763.0,-3.052,Eta.UNKNOWN,null,null,Calibration(),true,
             ChargePercent(51.0,LevelSource.WHOLE))
         org.robolectric.shadows.ShadowBuild.setManufacturer(if (tablet) "HONOR" else "Xiaomi")
         ui.runOnIdle {
@@ -83,7 +83,7 @@ class DeviceSmokeTest {
         ui.runOnIdle { page.value=Screen.ACCESS }
         val title = if (tablet) "启动管理" else "自启动和后台运行"
         ui.onNodeWithText(title).assertExists()
-        ui.onNodeWithText("永不自动休眠的应用").assertDoesNotExist()
+        ui.onNodeWithText("从不自动休眠的应用程序").assertDoesNotExist()
         ui.onNodeWithText(if (tablet) "不同平板的菜单" else "不同手机的菜单",substring=true).assertExists()
         ui.onNodeWithText("锁形图标",substring=true).assertExists()
         screenshot("$prefix-guide-")
@@ -391,7 +391,7 @@ class DeviceSmokeTest {
             visit(Screen.DEBUG,"读数快照","debug")
             visit(Screen.REMINDERS,"目标电量","alerts")
             org.robolectric.shadows.ShadowBuild.setManufacturer("samsung")
-            visit(Screen.ACCESS,"永不自动休眠的应用","access")
+            visit(Screen.ACCESS,"从不自动休眠的应用程序","access")
             ui.onNodeWithText("后台使用限制",substring=true).assertExists()
             visit(Screen.LINK,"连接并请求授权","link")
             ui.onNodeWithText("连接并请求授权").performScrollTo().performClick()
@@ -432,7 +432,7 @@ class DeviceSmokeTest {
         val raw = Raw(now,500,1,70,BM.BATTERY_STATUS_CHARGING,4100,31.0,0,null,null,null,null,emptyMap(),"")
         val session = Session(now-60000,1,69,null,now,500,70,null,null,true,31.0,span=60000,
             signals=SignalSpans.encode(listOf(SignalSpan(odd,60000))))
-        app.live.value = Live(raw,session,4000.0,16.4,"充满还需 38 分",null,null,Calibration(),true,ChargePercent(70.0,LevelSource.WHOLE))
+        app.live.value = Live(raw,session,4000.0,16.4,Eta.LEFT,null,null,Calibration(),true,ChargePercent(70.0,LevelSource.WHOLE),2313000L)
         val page = mutableStateOf(Screen.BATTERY)
         ui.runOnIdle {
             ui.activity.allowed = true; ui.activity.unrestricted = true
@@ -562,7 +562,7 @@ class DeviceSmokeTest {
             signals="1/9/true/1/90=30000")
         val profile = Calibration(Scale.MILLI,counterChecked=true,counterDirection=Polarity.POS,checks=4,
             unit=CounterUnit.MILLI,voltage=VoltageUnit.MV,moving=true,reference=9760)
-        val l = Live(raw,s,null,-3.0,"正在估算",null,null,profile,true,ChargePercent(60.0,LevelSource.WHOLE),
+        val l = Live(raw,s,null,-3.0,Eta.UNKNOWN,null,null,profile,true,ChargePercent(60.0,LevelSource.WHOLE),
             averageMs=120000)
         ui.runOnIdle {
             host.allowed=true; host.unrestricted=true
@@ -763,13 +763,13 @@ class DeviceSmokeTest {
         val now = System.currentTimeMillis()
         val r = Raw(now,1,0,71,BM.BATTERY_STATUS_DISCHARGING,4100,31.0,0,null,null,null,null,emptyMap(),"")
         val s = Session(now,0,71,null,now,1,71,null,null,true,31.0)
-        val l = Live(r,s,null,null,"正在估算",null,null,Calibration(),true,ChargePercent(71.0,LevelSource.WHOLE))
+        val l = Live(r,s,null,null,Eta.UNKNOWN,null,null,Calibration(),true,ChargePercent(71.0,LevelSource.WHOLE))
         val page = mutableStateOf(Screen.BATTERY)
         ui.runOnIdle {
             app.live.value = l
             val rows = listOf(Drain(12345,"测试应用",100.0))
             app.bridge.ranking.value = Ranking(Daily(now-1000,now,now-2000,rows,rows,0,Daily.dayOf(now)))
-            app.bridge.state.value = Link("测试授权",granted=true,ready=true)
+            app.bridge.state.value = Link(R.string.link_adb,granted=true,ready=true)
             ui.activity.setContent {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,1.3f)) {
                     VoltTheme(true) { key(page.value) { BatteryRoot(ui.activity,page.value) } }
@@ -881,7 +881,7 @@ class DeviceSmokeTest {
             val now=System.currentTimeMillis()
             val raw=Raw(now,500,0,70,BM.BATTERY_STATUS_DISCHARGING,4100,31.0,0,null,null,null,null,emptyMap(),"")
             val session=Session(now,0,70,null,now,500,70,null,null,true,31.0)
-            app.live.value=Live(raw,session,null,null,"正在估算",null,null,Calibration(),true,ChargePercent(70.0,LevelSource.WHOLE))
+            app.live.value=Live(raw,session,null,null,Eta.UNKNOWN,null,null,Calibration(),true,ChargePercent(70.0,LevelSource.WHOLE))
             ui.runOnIdle {
                 host.setContent {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,scale)) {
@@ -933,7 +933,7 @@ class DeviceSmokeTest {
         val raw = Raw(t,500,0,82,BM.BATTERY_STATUS_DISCHARGING,4100,31.7,110,-378000,
             4086500,null,null,emptyMap(),"")
         val s = Session(t,0,82,4_100_000,t,500,82,4_086_500,-378.0,true,31.7)
-        app.live.value = Live(raw,s,-378.0,-1.5498,"预计可用 10 小时 51 分",null,null,
+        app.live.value = Live(raw,s,-378.0,-1.5498,Eta.LEFT,null,null,
             Calibration(Scale.MICRO,5,5,true),true,ChargePercent(81.73,LevelSource.COUNTER,4800.0),39060000L)
         val dark = mutableStateOf(deviceNight)
         val screen = mutableStateOf(Screen.BATTERY)
@@ -973,7 +973,7 @@ class DeviceSmokeTest {
             app.bridge.ranking.value = Ranking(Daily(t-60000,t,t-120000,drains,drains,0,Daily.dayOf(t)))
         }
         ui.onNodeWithText("相机").assertDoesNotExist()
-        ui.runOnIdle { app.bridge.state.value = Link("测试授权",granted = true,ready = true) }
+        ui.runOnIdle { app.bridge.state.value = Link(R.string.link_adb,granted = true,ready = true) }
         ui.onNodeWithText("相机").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("2.2%").assertExists()
         ui.runOnIdle { app.bridge.state.value = Link() }
@@ -1099,16 +1099,16 @@ class DeviceSmokeTest {
         val drains=listOf(Drain(10090,"相机",108.0),Drain(10091,"地图",31.0),Drain(10092,"音乐",24.0))
         ui.runOnIdle {
             app.bridge.ranking.value=Ranking(Daily(t-60000,t,t-120000,drains,drains,0,Daily.dayOf(t)))
-            app.bridge.state.value=Link("测试授权",granted=true,ready=true)
+            app.bridge.state.value=Link(R.string.link_adb,granted=true,ready=true)
         }
         visit(Screen.USAGE,"25-usage")
         val current=app.live.value!!
         val charging=current.copy(raw=current.raw.copy(plugged=1,status=BM.BATTERY_STATUS_CHARGING,level=70),
             session=current.session.copy(kind=1,signals="1/3/true/1/38=800000",initial=51,level=70,mode=Mode.FAST,span=840000,start=t-840000),
-            eta="充满还需 38 分",remainingMs=2313000,targetMs=1156500,watts=19.07,ma=4418.75)
+            eta=Eta.LEFT,remainingMs=2313000,targetMs=1156500,watts=19.07,ma=4418.75)
         ui.runOnIdle { app.live.value=charging }
         visit(Screen.BATTERY,"26-charging")
-        ui.runOnIdle { app.live.value=charging.copy(eta=SLOW_CHARGE,slow=true,remainingMs=null,targetMs=null,watts=-1.23,ma=-300.0) }
+        ui.runOnIdle { app.live.value=charging.copy(eta=Eta.SLOW,slow=true,remainingMs=null,targetMs=null,watts=-1.23,ma=-300.0) }
         shot("27-slow")
         visit(Screen.LIVE,"28-slow-live")
         ui.runOnIdle {

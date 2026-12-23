@@ -57,6 +57,7 @@ class VoltApp : Application() {
         }
     override fun onCreate() {
         super.onCreate()
+        Words.app = this
         loadSavedSettings()
         bridge.init()
     }

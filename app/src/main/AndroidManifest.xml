@@ -19,7 +19,8 @@
     </queries>
     <application
         android:name=".VoltApp"
-        android:label="Voltrise"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/languages"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:fullBackupContent="false"

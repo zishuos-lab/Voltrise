@@ -28,7 +28,7 @@ private const val MAX_BYTES = 256L shl 20
 private const val EARLIEST = 1_500_000_000_000L
 
 internal class BackupProblem(message: String) : Exception(message)
-private const val BROKEN_FILE = "这个文件打不开。它可能不是 Voltrise 导出的，或者没有保存完整。"
+private val BROKEN_FILE get() = tr(R.string.backup_broken)
 
 internal data class BackupFile(
     val brand: String, val model: String, val design: Int?, val names: Map<String,Taught>,
@@ -111,7 +111,7 @@ internal object BackupFormat {
             "version" -> {
                 version = r.nextInt()
                 if (format == FORMAT && version > FORMAT_VERSION)
-                    throw BackupProblem("这个文件来自更新版本的 Voltrise，请先更新应用再导入。")
+                    throw BackupProblem(tr(R.string.backup_newer))
             }
             "brand" -> brand = r.text().orEmpty().take(40)
             "model" -> model = r.text().orEmpty().take(60)
@@ -249,7 +249,7 @@ class BackupDesk(private val app: VoltApp, private val scope: CoroutineScope) {
         return file.charges
     }
     // Written and read back on the phone first. Only a file that opens is handed over.
-    fun save(target: Uri) = work("正在导出…","没有导出成功，刚才选的那个文件不能用。请换个位置再试一次。") {
+    fun save(target: Uri) = work(tr(R.string.backup_exporting),tr(R.string.backup_export_failed)) {
         val draft = File.createTempFile("records",null,app.cacheDir)
         try {
             val now = System.currentTimeMillis()
@@ -257,13 +257,13 @@ class BackupDesk(private val app: VoltApp, private val scope: CoroutineScope) {
             draft.inputStream().buffered().use { BackupFormat.read(it,System.currentTimeMillis()) }
             val out = app.contentResolver.openOutputStream(target,"wt") ?: throw IOException("no stream")
             out.use { o -> draft.inputStream().use { it.copyTo(o) } }
-            BackupState(message = "已导出，共 $count 次充电记录。")
+            BackupState(message = tr(R.string.backup_exported,count))
         } finally { draft.delete() }
     }
-    fun open(source: Uri) = work("正在读取文件…",BROKEN_FILE) {
+    fun open(source: Uri) = work(tr(R.string.backup_reading),BROKEN_FILE) {
         val file = (app.contentResolver.openInputStream(source) ?: throw IOException("no stream"))
             .buffered().use { BackupFormat.read(it,System.currentTimeMillis()) }
-        if (file.sessions.isEmpty() && file.points.isEmpty()) throw BackupProblem("这个文件里没有记录。")
+        if (file.sessions.isEmpty() && file.points.isEmpty()) throw BackupProblem(tr(R.string.backup_empty))
         BackupState(pending = file)
     }
     fun cancel() = state.update { it.copy(pending = null) }
@@ -271,7 +271,7 @@ class BackupDesk(private val app: VoltApp, private val scope: CoroutineScope) {
     // All or nothing: one transaction, and rows that already exist are never replaced.
     fun add(same: Boolean): Job? {
         val file = state.value.pending ?: return null
-        return work("正在导入…","没有导入成功，原来的记录没有变化。请再试一次。") { merge(file,same) }
+        return work(tr(R.string.backup_importing),tr(R.string.backup_import_failed)) { merge(file,same) }
     }
     internal suspend fun merge(file: BackupFile, same: Boolean): BackupState {
         var charges = 0
@@ -289,9 +289,9 @@ class BackupDesk(private val app: VoltApp, private val scope: CoroutineScope) {
             if (rows > 0) imports.update { it + 1 }
         }
         return BackupState(message = when {
-            rows == 0 -> "这些记录已经在手机里了，没有重复添加。"
-            charges == 0 -> "已导入，补上了一些电量曲线。"
-            else -> "已导入 $charges 次充电记录。"
+            rows == 0 -> tr(R.string.backup_nothing_new)
+            charges == 0 -> tr(R.string.backup_curves_added)
+            else -> tr(R.string.backup_imported,charges)
         })
     }
 }

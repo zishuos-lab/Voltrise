@@ -51,7 +51,7 @@ internal fun VoltApp.restoreRecorder() {
         try {
             checkNotNull(startForegroundService(Intent(this,CollectorService::class.java)))
         } catch (e: RuntimeException) {
-            issue.value = "系统限制了后台记录，请打开应用重试"
+            issue.value = tr(R.string.blocked)
             throw IllegalStateException(e)
         }
     }

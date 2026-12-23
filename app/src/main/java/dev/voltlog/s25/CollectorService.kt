@@ -54,7 +54,8 @@ class CollectorService : Service() {
     private var tracker = SignalTracker(brand)
     private var draining = Steady(false)
     private var slowNow = Steady(false)
-    private var status = Steady("")
+    private var status = Steady(Power.UNKNOWN)
+    private var language = ""
     private var connectedAt = -1L
     private var lastFields = emptyList<String?>()
     private var registered = false
@@ -93,11 +94,17 @@ class CollectorService : Service() {
         notices.start()
         true
     } catch (_: RuntimeException) {
-        app.issue.value = "系统限制了后台记录，请打开应用重试"
+        app.issue.value = tr(R.string.blocked)
         stopSelf()
         false
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val now = newConfig.locales.toLanguageTags()
+        if (now != language && app.running.value) notices.rename(app.live.value)
+        language = now
+    }
     override fun onCreate() {
         super.onCreate()
         app.recorderStart.clear()
@@ -129,7 +136,7 @@ class CollectorService : Service() {
                 alerts = AlertState(active?.notified ?: false, app.prefs.getBoolean("alertHot",false))
             }.onFailure { 
                 Log.w("Voltrise","restore",it)
-                app.issue.value = "上一段记录没能接上，已重新开始记录"
+                app.issue.value = tr(R.string.restore_failed)
             }
             queue.trySend(Signal())
             while (isActive) {
@@ -160,7 +167,7 @@ class CollectorService : Service() {
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
                     Log.w("Voltrise","reading",e)
-                    app.issue.value = "暂时读不到电池数据，正在重试"
+                    app.issue.value = tr(R.string.read_failed)
                     delay(1500)
                 }
             }
@@ -243,8 +250,8 @@ class CollectorService : Service() {
         }
         val soh = systemHealth ?: dump?.soh
         val origin = when {
-            systemHealth != null -> "系统 SOH"
-            dump?.soh != null -> "系统 SOH · ADB"
+            systemHealth != null -> tr(R.string.soh_system)
+            dump?.soh != null -> tr(R.string.soh_adb)
             else -> null
         }
         if (new || force || raw.mono - lastTimeQuery >= (if (app.live.value?.remainingMs == null) 3000 else 30000)) {
@@ -263,21 +270,20 @@ class CollectorService : Service() {
         val timing = forecast.update(raw.mono, raw.kind != 0, raw.direction > 0, raw.level,
             c.limit.takeIf { c.fullAlert }, ma ?: result.averageMa, cap, systemMs)
         val eta = when {
-            raw.status == android.os.BatteryManager.BATTERY_STATUS_FULL -> "电池已满"
-            timing.slow -> SLOW_CHARGE
-            raw.kind != 0 && raw.direction == 0 -> "已连接电源，暂停充电"
-            timing.weak -> WEAK_CHARGE
-            timing.remaining == null -> "正在估算"
-            raw.kind != 0 -> "充满还需 ${duration(timing.remaining)}"
-            else -> "预计可用 ${duration(timing.remaining)}"
+            raw.status == android.os.BatteryManager.BATTERY_STATUS_FULL -> Eta.FULL
+            timing.slow -> Eta.SLOW
+            raw.kind != 0 && raw.direction == 0 -> Eta.PAUSED
+            timing.weak -> Eta.WEAK
+            timing.remaining == null -> Eta.UNKNOWN
+            else -> Eta.LEFT
         }
         if (new || (lastConfig != null && lastConfig?.limit != c.limit)) alerts = alerts.copy(reached = false)
         val next = alerts.next(c,raw.kind != 0,raw.level,raw.temp)
         if (next.reached && !alerts.reached) {
-            notices.alert("level","电量已到 ${raw.level}%")
+            notices.alert("level",tr(R.string.alert_level,raw.level))
         }
         if (!next.reached && (alerts.reached || new)) notices.cancel(102)
-        if (next.hot && !alerts.hot) notices.alert("heat","电池温度 ${raw.temp?.f()} °C")
+        if (next.hot && !alerts.hot) notices.alert("heat",tr(R.string.alert_heat,raw.temp?.f()))
         if (next.hot != alerts.hot) {
             app.prefs.edit().putBoolean("alertHot",next.hot).apply()
             if (!next.hot) notices.cancel(103)
@@ -321,7 +327,7 @@ class CollectorService : Service() {
         val out = if (fresh) raw.kind == 0 else raw.kind == 0 || timing.slow || (watts ?: 0.0) < 0
         val isDraining = draining.update(raw.mono,out,fresh)
         val isSlow = slowNow.update(raw.mono,timing.slow,fresh || timing.slow)
-        val label = status.update(raw.mono,raw.statusLabel,fresh || raw.mono - connectedAt < 10000)
+        val label = status.update(raw.mono,raw.power,fresh || raw.mono - connectedAt < 10000)
         val l = Live(raw,s,ma,watts,eta,soh,origin,cal,screen,charge,timing.remaining,timing.target,
             isSlow && isDraining,isDraining,label,result.averageMs)
         app.live.value = l

@@ -40,26 +40,35 @@ class Notices(private val service: Service) {
         return base(channel).setVisibility(Notification.VISIBILITY_SECRET).setOngoing(true).setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setCategory(Notification.CATEGORY_SERVICE).setContentTitle(title)
-            .addAction(Notification.Action.Builder(null, "停止记录", stop).build()).build()
+            .addAction(Notification.Action.Builder(null, tr(R.string.recording_stop), stop).build()).build()
     }
-    fun start() {
-        val next = if (prefs.getBoolean("privateLive",false)) "live_secret" else "live"
+    private fun channels(next: String) {
         manager.createNotificationChannels(listOf(
-            NotificationChannel(next,"实时监测",NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(next,tr(R.string.channel_live),NotificationManager.IMPORTANCE_LOW).apply {
                 setShowBadge(false)
                 lockscreenVisibility = Notification.VISIBILITY_SECRET
             },
-            NotificationChannel("level","充电到达提醒",NotificationManager.IMPORTANCE_HIGH),
-            NotificationChannel("heat","电池温度提醒",NotificationManager.IMPORTANCE_HIGH)))
+            NotificationChannel("level",tr(R.string.channel_level),NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel("heat",tr(R.string.channel_heat),NotificationManager.IMPORTANCE_HIGH)))
+    }
+    // The system keeps the names of the channels until they are given again.
+    fun rename(l: Live?) {
+        channels(channel)
+        shown = null
+        l?.let(::update)
+    }
+    fun start() {
+        val next = if (prefs.getBoolean("privateLive",false)) "live_secret" else "live"
+        channels(next)
         channel = next
         retireOld = next != "live"
         shown = null
-        service.startForeground(101,ongoing("正在读取电量…"),ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        service.startForeground(101,ongoing(tr(R.string.reading_level)),ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         retireOldChannel()
     }
     fun update(l: Live) {
         // Readings come every few seconds, the words change far less often.
-        val text = "${l.raw.level}% · ${l.noticeText}"
+        val text = numbers("${l.raw.level}% · ${l.noticeText}")
         if (text != shown) {
             manager.notify(101,ongoing(text))
             shown = text
@@ -69,7 +78,7 @@ class Notices(private val service: Service) {
     fun alert(channel: String, message: String) {
         manager.notify(if (channel == "heat") 103 else 102,base(channel).setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER).setContentTitle(message)
-            .setContentText(if (channel == "heat") "电池温度已达到设定值" else "已到目标电量，可以拔线了").build())
+            .setContentText(if (channel == "heat") tr(R.string.alert_heat_text) else tr(R.string.alert_level_text)).build())
     }
     fun cancel(id: Int) = manager.cancel(id)
 }

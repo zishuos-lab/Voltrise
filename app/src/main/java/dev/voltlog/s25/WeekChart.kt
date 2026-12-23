@@ -107,10 +107,10 @@ fun TracePlot(data:DayTrace?,temperature:Boolean=false) {
     if(data==null || data.error || data.rows.none { !temperature || it.temp!=null }) {
         Box(Modifier.fillMaxWidth().height(72.dp),contentAlignment=Alignment.Center) {
             Hint(when {
-                data==null -> "正在读取曲线…"
-                data.error -> "暂时无法读取曲线"
-                temperature -> "暂无温度记录"
-                else -> "这一天还没有采样记录"
+                data==null -> tr(R.string.curve_loading)
+                data.error -> tr(R.string.curve_unreadable)
+                temperature -> tr(R.string.curve_no_heat)
+                else -> tr(R.string.curve_no_day)
             })
         }
         return
@@ -127,8 +127,8 @@ fun TracePlot(data:DayTrace?,temperature:Boolean=false) {
     val instant=selected
     val focus=if(instant==null) readings.last() else readings.minBy { abs(it.time-instant) }
     val caption = stamp(focus.time,"HH:mm")+"   "+(if(temperature) value(focus).f()+" °C" else "${focus.level}%")+
-        if(focus.plugged!=0) "   充电" else "   未充电"
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+        if(focus.plugged!=0) "   ${tr(R.string.charging)}" else "   ${tr(R.string.not_charging)}"
+    TimeFlow { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             Canvas(Modifier.fillMaxWidth().height(112.dp).testTag("tracePlot").semantics { contentDescription=caption }
                 .pointerInput(readings,window,start) {
@@ -183,14 +183,16 @@ fun TracePlot(data:DayTrace?,temperature:Boolean=false) {
             for(n in listOf(high,(low+high)/2,low)) Caption(n.f(if(n%1==0.0) 0 else 1)+if(temperature) "°" else "%")
         }
     }
-    TimeAxis(List(4) { stamp(start+window*it/3,"HH:mm") },Modifier.padding(end=34.dp))
+    TimeAxis(List(4) { stamp(start+window*it/3,"HH:mm") },Modifier.padding(end=34.dp)) }
     Spacer(Modifier.height(8.dp))
     if(selected!=null) Hint(caption,ink)
-    else if(points.size<2) Hint("已保存首个读数，等待下一次采样")
+    else if(points.size<2) Hint(tr(R.string.curve_first))
     else if(!temperature) Spread {
-        Caption("● 未充电  ",ink); Caption("● 充电  ",charge); Caption("点曲线查看读数")
-    } else Hint("点曲线查看温度，断开处没有连续读数。")
+        Caption("● ${tr(R.string.not_charging)}  ",ink); Caption("● ${tr(R.string.charging)}  ",charge); Caption(tr(R.string.curve_tap))
+    } else Hint(tr(R.string.curve_tap_heat))
 }
+
+private fun dayOf(d:LocalDate) = d.format(java.time.format.DateTimeFormatter.ofPattern(tr(R.string.pattern_day),Words.locale))
 
 @Composable
 fun DailyCard(app:VoltApp,running:Boolean,go:(Screen)->Unit) {
@@ -207,9 +209,9 @@ fun DailyCard(app:VoltApp,running:Boolean,go:(Screen)->Unit) {
     Group {
         Column(Modifier.fillMaxWidth().padding(horizontal=19.dp,vertical=16.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Title("电量轨迹")
+                Title(tr(R.string.day_title))
                 Spacer(Modifier.weight(1f))
-                Caption(if(offset==0) "今天" else "${date.monthValue} 月 ${date.dayOfMonth} 日",Blue)
+                Caption(if(offset==0) tr(R.string.today) else dayOf(date),Blue)
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
@@ -217,13 +219,13 @@ fun DailyCard(app:VoltApp,running:Boolean,go:(Screen)->Unit) {
                     val d=week.today.minusDays(i.toLong())
                     val on=offset==i
                     val selectedDay=week.days[week.todayIndex+7-i]
-                    val label=if(i==0) "今" else d.dayOfMonth.toString()
-                    val desc="${d.monthValue} 月 ${d.dayOfMonth} 日"+(selectedDay?.let { "  消耗 ${it.used}%  充入 ${it.gained}%" } ?: "  暂无数据")
+                    val label=if(i==0) tr(R.string.today_short) else d.dayOfMonth.toString()
+                    val desc=dayOf(d)+(selectedDay?.let { "  ${tr(R.string.day_sum,it.used,it.gained)}" } ?: "  ${tr(R.string.no_data)}")
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
                         .background(if(on) Blue.copy(alpha=.11f) else Color.Transparent)
                         .semantics { contentDescription=desc }.selectable(selected=on,role=Role.Tab) { offset=i }.padding(vertical=6.dp),
                         horizontalAlignment=Alignment.CenterHorizontally) {
-                        Text(label,fontSize=14.sp,lineHeight=19.sp,fontWeight=if(on) FontWeight.Bold else FontWeight.Normal,
+                        Text(label,fontSize=if(label.length>3) 12.sp else 14.sp,lineHeight=19.sp,softWrap=false,fontWeight=if(on) FontWeight.Bold else FontWeight.Normal,
                             color=if(on) Blue else if(selectedDay==null) Dim else White)
                         Spacer(Modifier.height(5.dp))
                         Box(Modifier.size(width=26.dp,height=4.dp).clip(CircleShape).background(Hairline.copy(alpha=.54f))) {
@@ -235,26 +237,26 @@ fun DailyCard(app:VoltApp,running:Boolean,go:(Screen)->Unit) {
                 }
             }
             Spacer(Modifier.height(12.dp))
-            if(failed) Hint("本周统计暂时不可用",Amber)
+            if(failed) Hint(tr(R.string.week_failed),Amber)
             else Row(horizontalArrangement=Arrangement.spacedBy(20.dp),verticalAlignment=Alignment.CenterVertically) {
-                Text("消耗  "+(day?.let { "${it.used}%" } ?: "—"),color=Blue,fontWeight=FontWeight.SemiBold,fontSize=16.sp)
-                Text("充入  "+(day?.let { "${it.gained}%" } ?: "—"),color=Mint,fontWeight=FontWeight.SemiBold,fontSize=16.sp)
+                Text("${tr(R.string.used)}  "+(day?.let { "${it.used}%" } ?: "—"),color=Blue,fontWeight=FontWeight.SemiBold,fontSize=16.sp)
+                Text("${tr(R.string.gained)}  "+(day?.let { "${it.gained}%" } ?: "—"),color=Mint,fontWeight=FontWeight.SemiBold,fontSize=16.sp)
             }
             if (missing > 0) {
                 Spacer(Modifier.height(5.dp))
-                Caption("有 ${missingTime(missing)}没有记录，实际消耗可能更多")
+                Caption(tr(R.string.day_missing,missingTime(missing)))
             }
             Spacer(Modifier.height(6.dp))
             TracePlot(trace(app,date))
             val last=week.days.getOrNull(week.todayIndex-offset)
             if(last!=null) {
                 Spacer(Modifier.height(5.dp))
-                Caption("上周同日消耗 ${last.used}%  ·  充入 ${last.gained}%")
+                Caption(tr(R.string.week_ago,last.used,last.gained))
             }
         }
         if(offset==0 && list.isNotEmpty()) list.take(3).forEach { entry ->
             key(entry.uid) { RowDivider(false); DrainRow(app,entry,false) }
         }
-        GroupAction(if(offset==0) "今日应用耗电" else "查看历史曲线") { go(if(offset==0) Screen.USAGE else Screen.HISTORY) }
+        GroupAction(if(offset==0) tr(R.string.usage_today) else tr(R.string.see_history)) { go(if(offset==0) Screen.USAGE else Screen.HISTORY) }
     }
 }

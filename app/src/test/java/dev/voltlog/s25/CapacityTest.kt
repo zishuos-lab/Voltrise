@@ -3,6 +3,8 @@ package dev.voltlog.s25
 import org.junit.Assert.*
 import org.junit.Test
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class CapacityTest {
     private fun charge(mah: Double) = Session(1,1,20,null,600001,600000,70,null,null,true,30.0,
         span=600000,netIntegral=mah / 2,covered=600000,verified=600000)

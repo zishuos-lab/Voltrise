@@ -61,105 +61,105 @@ fun DebugPage(app: VoltApp) {
     }
     val raw = report?.raw
     val calibration = buildString {
-        appendLine("电流单位    ${v.scale(c).label}  ·  ${if (c.scale == Scale.AUTO) "自动" else "手动"}")
-        appendLine("电流方向    ${v.polarity(c).label}  ·  ${if (c.direction == Polarity.AUTO) "自动" else "手动"}")
-        appendLine("充电 / 放电方向票    ${v.into} / ${v.out}")
-        appendLine("双向核对    ${if (v.both) "一致" else "未完成或不一致"}")
-        appendLine("电量变化核对方向    ${if (v.counterDirection == Polarity.AUTO) "待核对" else v.counterDirection.label}")
-        appendLine("单位与电量计交叉核对    ${if (v.counterChecked) "通过" else "待核对"}")
-        append("换算电流    ${v.current(raw?.current,c)?.takeIf { v.trusted(c) }?.f(2) ?: "—"} mA")
+        appendLine(tr(R.string.debug_unit,v.scale(c).label,if (c.scale == Scale.AUTO) tr(R.string.automatic) else tr(R.string.manual)))
+        appendLine(tr(R.string.debug_sign,v.polarity(c).label,if (c.direction == Polarity.AUTO) tr(R.string.automatic) else tr(R.string.manual)))
+        appendLine(tr(R.string.debug_votes,v.into,v.out))
+        appendLine(tr(R.string.debug_both,if (v.both) tr(R.string.debug_same) else tr(R.string.debug_differ)))
+        appendLine(tr(R.string.debug_counter_sign,if (v.counterDirection == Polarity.AUTO) tr(R.string.unchecked) else v.counterDirection.label))
+        appendLine(tr(R.string.debug_cross,if (v.counterChecked) tr(R.string.passed) else tr(R.string.unchecked)))
+        append(tr(R.string.debug_ma,v.current(raw?.current,c)?.takeIf { v.trusted(c) }?.f(2) ?: "—"))
     }
     val details = report?.properties.orEmpty()
-    val dumpText = dump?.let { "dumpsys battery  ·  ${stamp(it.at)}\nShell property #10 = ${it.shellHealth ?: "不可用"}\n${it.text}" }
+    val dumpText = dump?.let { "dumpsys battery  ·  ${stamp(it.at)}\n" + "Shell property #10 = ${it.shellHealth ?: tr(R.string.unavailable)}" + "\n${it.text}" }
     Page {
         Sheet {
-            Title("读数快照")
-            Hint("先拔线，再分别接入不同充电头。用「冻结」暂停本页刷新，后台仍继续采集。")
-            PairLine("系统读数",raw?.let { "${stamp(it.time)}  ·  ${it.reportedPercent}  ${it.statusLabel}" } ?: "等待读取")
-            report?.monitor?.let { PairLine("监测电量",it) }
-            PairLine("电荷量原值",raw?.counterSource ?: "未提供")
-            PairLine("剩余电荷量",if (v.relative) "只看变化" else if (v.rejected) "不可用" else raw?.counter?.let { "$it µAh" } ?: "未提供")
-            PairLine("CURRENT_NOW 原值",raw?.current?.toString() ?: "—",Mint)
-            PairLine("协商上限",raw?.limit?.let { "${it.f(2)} W" } ?: "未提供")
+            Title(tr(R.string.debug_snapshot))
+            Hint(tr(R.string.debug_snapshot_note))
+            PairLine(tr(R.string.debug_system),raw?.let { "${stamp(it.time)}  ·  ${it.reportedPercent}  ${it.statusLabel}" } ?: tr(R.string.debug_waiting))
+            report?.monitor?.let { PairLine(tr(R.string.debug_level),it) }
+            PairLine(tr(R.string.debug_counter),raw?.counterSource ?: tr(R.string.not_provided))
+            PairLine(tr(R.string.debug_left),if (v.relative) tr(R.string.only_changes) else if (v.rejected) tr(R.string.unavailable) else raw?.counter?.let { "$it µAh" } ?: tr(R.string.not_provided))
+            PairLine(tr(R.string.debug_now),raw?.current?.toString() ?: "—",Mint)
+            PairLine(tr(R.string.debug_limit),raw?.limit?.let { "${it.f(2)} W" } ?: tr(R.string.not_provided))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = {
                     if (!frozen) { heldDump = freshDump; captured = cal }
                     frozen = !frozen
-                },enabled = report != null) { Text(if (frozen) "继续刷新" else "冻结") }
+                },enabled = report != null) { Text(if (frozen) tr(R.string.debug_go_on) else tr(R.string.debug_freeze)) }
                 OutlinedButton(onClick = {
                     frozen = false
                     refresh++
                     app.bridge.refreshDump()
-                }) { Text("立即刷新") }
+                }) { Text(tr(R.string.debug_refresh)) }
             }
             Button(onClick = {
                 val safeDetails = details.lineSequence().map {
-                    if (it.startsWith("11  SERIAL_NUMBER")) "11  SERIAL_NUMBER = [已隐藏]" else it
+                    if (it.startsWith("11  SERIAL_NUMBER")) tr(R.string.debug_serial) else it
                 }.joinToString("\n")
-                copyText(app,listOfNotNull(raw?.report(),report?.monitor?.let { "监测电量  $it" },
+                copyText(app,listOfNotNull(raw?.report(),report?.monitor?.let { tr(R.string.debug_level_line,it) },
                     calibration,"BatteryManager\n$safeDetails",dumpText)
                     .joinToString("\n\n"))
-            },enabled = raw != null,modifier = Modifier.fillMaxWidth()) { Text("复制本次调试报告") }
-            Hint("复制会包含系统原始字段。分享前检查序列号等标识信息，遮住敏感内容。",Amber)
+            },enabled = raw != null,modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.debug_copy)) }
+            Hint(tr(R.string.debug_copy_note),Amber)
         }
         Sheet {
-            Title("电流校验")
+            Title(tr(R.string.debug_check))
             RawText(calibration)
-            Hint("在监测开启时，分别正常充电和拔线使用至少 15 秒。两组票数都 ≥ 3 表示充电为正，都 ≤ −3 表示充电为负。小读数的单位可能需要数分钟才可核对。")
-            Hint("原始电流单位")
+            Hint(tr(R.string.debug_check_note))
+            Hint(tr(R.string.debug_raw_unit))
             Segments(Scale.entries.map { it.label },c.scale.ordinal) { app.configure(c.copy(scale = Scale.entries[it])) }
-            Hint("原始电流方向")
+            Hint(tr(R.string.debug_raw_sign))
             Segments(Polarity.entries.map { it.label },c.direction.ordinal) { app.configure(c.copy(direction = Polarity.entries[it])) }
-            Hint("只在核实后更改。手动选择优先，旧历史不会重算。")
+            Hint(tr(R.string.debug_manual_note))
             TextButton(onClick = {
                 frozen = false
                 app.learn(Calibration())
                 app.configure(c.copy(scale = Scale.AUTO,direction = Polarity.AUTO))
-            }) { Text("重新自动校验") }
+            }) { Text(tr(R.string.debug_again)) }
         }
         Sheet {
-            Title("广播全部字段")
-            RawText(raw?.report() ?: "未收到 ACTION_BATTERY_CHANGED")
+            Title(tr(R.string.debug_broadcast))
+            RawText(raw?.report() ?: tr(R.string.debug_no_broadcast))
         }
         Sheet {
-            Title("BatteryManager 原始属性")
+            Title(tr(R.string.debug_properties))
             RawText(details)
-            if (!frozen) Toggle("显示电池序列号",showSerial) {
+            if (!frozen) Toggle(tr(R.string.debug_show_serial),showSerial) {
                 report = null
                 showSerial = it
             }
-            Hint("SecurityException 表示无权限。负极值通常表示设备不支持。第 10 项为 SOH，health 状态码不参与换算。")
+            Hint(tr(R.string.debug_properties_note))
         }
         Sheet {
-            Title("Shizuku 原文")
-            if (!link.ready) Hint("可在设置的进阶功能中连接。")
+            Title(tr(R.string.debug_shizuku))
+            if (!link.ready) Hint(tr(R.string.debug_shizuku_off))
             else {
                 problem?.let { Hint(it,Amber) }
-                RawText(dumpText ?: "等待读取 dumpsys battery…")
-                Hint("系统报告和电池广播的更新时间可能不同，以各自时间戳为准。")
+                RawText(dumpText ?: tr(R.string.debug_dump_waiting))
+                Hint(tr(R.string.debug_dump_note))
             }
         }
         savedPeak?.let { text ->
             Sheet {
                 var expanded by remember { mutableStateOf(false) }
-                Title("最近接电 · 档位证据")
+                Title(tr(R.string.debug_peak))
                 Hint(text.lineSequence().take(2).joinToString("\n"))
                 Row {
-                    TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "展开快照") }
-                    TextButton(onClick = { copyText(app,text) }) { Text("复制快照") }
+                    TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) tr(R.string.show_less) else tr(R.string.debug_expand)) }
+                    TextButton(onClick = { copyText(app,text) }) { Text(tr(R.string.debug_copy_snapshot)) }
                 }
                 if (expanded) RawText(text)
             }
         }
         if (!app.prefs.getBoolean("privateLive",false)) Sheet {
-            Title("锁屏仍显示实时监测？")
-            Hint("仅在锁屏仍能看到常驻通知时使用。会替换实时监测通知类别，保留两种提醒。")
+            Title(tr(R.string.debug_lock))
+            Hint(tr(R.string.debug_lock_note))
             Button(onClick = {
                 app.prefs.edit().putBoolean("privateLive",true).apply()
                 if (app.running.value) app.startService(android.content.Intent(app,CollectorService::class.java)
                     .setAction(CollectorService.PRIVATE_CHANNEL))
                 refresh++
-            }) { Text("更换实时监测通知类别") }
+            }) { Text(tr(R.string.debug_lock_do)) }
         }
         Sheet { Mapping(app,c,raw?.extras.orEmpty() + dump?.fields.orEmpty().mapKeys { "dump/${it.key}" }) }
     }
@@ -178,16 +178,16 @@ private fun Mapping(app: VoltApp,c: Config,fields: Map<String,String>) {
     var types by remember { mutableStateOf(false) }
     var source by remember { mutableStateOf<Pair<String,String>?>(null) }
     var mode by remember { mutableStateOf(Mode.SUPER2) }
-    Title("本机充电字段映射")
-    Hint("仅给已反复核实的三星专有字段设置映射。按字段名与原值精确匹配，优先于功率推测。更改后请重新插线。")
+    Title(tr(R.string.debug_map))
+    Hint(tr(R.string.debug_map_note))
     c.rules.forEach { r ->
         HorizontalDivider()
         Hint("${r.key} = ${r.value}  →  ${r.mode.label}",Mint)
-        TextButton(onClick = { app.configure(c.copy(rules = c.rules - r)) }) { Text("删除这条映射") }
+        TextButton(onClick = { app.configure(c.copy(rules = c.rules - r)) }) { Text(tr(R.string.debug_map_delete)) }
     }
     Box {
         OutlinedButton(onClick = { choosing = true },enabled = fields.isNotEmpty()) {
-            Text(source?.let { "${it.first} = ${it.second}" } ?: "选择当前字段和原值")
+            Text(source?.let { "${it.first} = ${it.second}" } ?: tr(R.string.debug_map_choose))
         }
         DropdownMenu(expanded = choosing,onDismissRequest = { choosing = false },
             modifier = Modifier.heightIn(max = 320.dp)) {
@@ -210,5 +210,5 @@ private fun Mapping(app: VoltApp,c: Config,fields: Map<String,String>) {
             app.configure(c.copy(rules = listOf(Rule(k,v,mode)) + c.rules.filterNot { it.key == k && it.value == v }))
             source = null
         }
-    }) { Text("保存映射") }
+    }) { Text(tr(R.string.debug_map_save)) }
 }

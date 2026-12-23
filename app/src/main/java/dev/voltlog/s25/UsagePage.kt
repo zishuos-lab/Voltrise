@@ -45,30 +45,30 @@ fun UsagePage(host: BatteryActivity) {
         verticalArrangement = Arrangement.spacedBy(0.dp)) {
         if (!state.ready) {
             item { Sheet {
-                SettingRow(Symbol.REPORT,"打开系统电池用量") { host.batterySettings() }
+                SettingRow(Symbol.REPORT,tr(R.string.open_system_usage)) { host.batterySettings() }
             } }
         } else {
             item {
                 Sheet {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Hint("应用合计 · 系统估算")
+                            Hint(tr(R.string.usage_total))
                             Text(if (totals.isEmpty()) "— mAh" else "${totals.sumOf { it.mah }.f()} mAh",
                                 fontSize = 26.sp,fontWeight = FontWeight.Bold,color = Mint)
                         }
-                        OutlinedButton(enabled = !info.busy,onClick = { app.bridge.refreshUsage(true) }) { Text("刷新") }
+                        OutlinedButton(enabled = !info.busy,onClick = { app.bridge.refreshUsage(true) }) { Text(tr(R.string.refresh)) }
                     }
                     if (info.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    info.error?.let { Hint("暂时无法读取应用耗电，请稍后重试。",Amber) }
+                    info.error?.let { Hint(tr(R.string.usage_failed),Amber) }
                     if (daily != null) {
-                        PairLine("今日覆盖","${stamp(daily.start)} – ${stamp(daily.end)}")
-                        if (daily.resets > 0) Hint("系统已重置统计 ${daily.resets} 次，部分时段可能缺失。",Amber)
+                        PairLine(tr(R.string.usage_covers),"${stamp(daily.start)} – ${stamp(daily.end)}")
+                        if (daily.resets > 0) Hint(tr(R.string.usage_resets,daily.resets),Amber)
                     }
-                    val basis = design.label?.let { "百分比按 $it 的设计容量换算。" }
-                        ?: "还不知道电池容量，先显示耗电量（mAh）。"
-                    Help("应用耗电怎么算？","按本地日期统计，约 15 分钟更新一次。${basis}共用同一系统编号的应用会合并显示。")
+                    val basis = design.label?.let { tr(R.string.usage_percent,it) }
+                        ?: tr(R.string.usage_no_percent)
+                    Help(tr(R.string.usage_help),tr(R.string.usage_help_text,basis))
                     if (totals.isEmpty() && !info.busy && info.error == null)
-                        Hint("正在建立今天的用量基线。拔线使用一段时间后刷新。",Blue)
+                        Hint(tr(R.string.usage_starting),Blue)
                 }
             }
             item { Spacer(Modifier.height(20.dp)) }

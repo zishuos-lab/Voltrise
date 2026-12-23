@@ -58,10 +58,10 @@ fun HistoryPage(app: VoltApp) {
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Sheet {
-                Segments(listOf("1 小时","6 小时","24 小时","7 天","30 天"),hours) { hours = it }
-                Segments(listOf("电量","电流","温度"),metric) { metric = it }
+                Segments(listOf(tr(R.string.range_1h),tr(R.string.range_6h),tr(R.string.range_24h),tr(R.string.range_7d),tr(R.string.range_30d)),hours) { hours = it }
+                Segments(listOf(tr(R.string.level),tr(R.string.current),tr(R.string.temperature)),metric) { metric = it }
                 when {
-                    failed -> Hint("读取曲线失败，将在 30 秒后重试。",Amber)
+                    failed -> Hint(tr(R.string.curve_failed),Amber)
                     graph == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                     else -> TrendChart(graph.orEmpty(),metric,until - range,until)
                 }
@@ -69,25 +69,25 @@ fun HistoryPage(app: VoltApp) {
         }
         item {
             Sheet {
-                Title("近 7 天充电")
-                Text(if (recent.isEmpty()) "暂无完整记录" else timeSpan(recent.sumOf { it.span }),
+                Title(tr(R.string.week_charging))
+                Text(if (recent.isEmpty()) tr(R.string.week_none) else timeSpan(recent.sumOf { it.span }),
                     fontSize=24.sp,lineHeight=32.sp,fontWeight=FontWeight.Bold)
-                if (recent.isNotEmpty()) PairLine("${recent.size} 次 · 平均时长",timeSpan(recent.sumOf { it.span } / recent.size))
-                if (live?.session?.let { it.kind != 0 && !it.closed } == true) Hint("不含正在进行的这次")
-                Help("哪些记录会计入？","按结束日期统计完整的充电记录，包含充满后仍连接电源的时间。断开不超过几秒又接回同一个充电器，且电量没有变化时，算作同一次。")
+                if (recent.isNotEmpty()) PairLine(tr(R.string.week_average,recent.size),timeSpan(recent.sumOf { it.span } / recent.size))
+                if (live?.session?.let { it.kind != 0 && !it.closed } == true) Hint(tr(R.string.week_not_this))
+                Help(tr(R.string.week_help),tr(R.string.week_help_text))
             }
         }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp),verticalAlignment = Alignment.CenterVertically) {
-                Title("全部记录")
+                Title(tr(R.string.all_records))
                 Spacer(Modifier.weight(1f))
-                FilterChip(selected = onlyCharge,onClick = { onlyCharge = !onlyCharge },label = { Text("仅看充电") })
+                FilterChip(selected = onlyCharge,onClick = { onlyCharge = !onlyCharge },label = { Text(tr(R.string.only_charges)) })
             }
         }
-        if (sessions.isEmpty()) item { Sheet { Hint("保持持续监测，下次充电后即可查看记录。") } }
+        if (sessions.isEmpty()) item { Sheet { Hint(tr(R.string.history_empty)) } }
         items(sessions.take(count),key = { it.start }) { ChargeRow(it,app) }
         if (sessions.size > count) item {
-            TextButton(onClick = { count += 30 },modifier = Modifier.fillMaxWidth()) { Text("更早记录") }
+            TextButton(onClick = { count += 30 },modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.older)) }
         }
     }
 }
@@ -99,7 +99,7 @@ private fun TrendChart(data: List<Trend>, metric: Int, start: Long, end: Long) {
     } }
     if (points.isEmpty()) {
         Box(Modifier.height(155.dp).fillMaxWidth(),contentAlignment = Alignment.Center) {
-            Hint(if (metric == 1) "等待校验后的电流读数" else "这个时段还没有采样")
+            Hint(if (metric == 1) tr(R.string.curve_current_wait) else tr(R.string.curve_none))
         }
         return
     }
@@ -111,19 +111,18 @@ private fun TrendChart(data: List<Trend>, metric: Int, start: Long, end: Long) {
     val lo = if (metric == 0) 0.0 else min - spread * .12
     val hi = if (metric == 0) 100.0 else max + spread * .12
     val range = end - start
-    val format = if (range > 86400000L) "MM/dd" else "HH:mm"
     var cursor by remember(start,metric) { mutableLongStateOf(end) }
     val focus = points.minBy { abs(it.first - cursor) }
     fun value(n: Double) = n.f(when(metric) { 1 -> 0; 0 -> 0; else -> 1 }) + unit
     Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
         Text(value(focus.second),color = color,fontWeight = FontWeight.Bold,fontSize = 24.sp)
         Spacer(Modifier.weight(1f))
-        Hint(stamp(focus.first,"MM/dd  HH:mm"))
+        Hint(dayTime(focus.first))
     }
     val grid = White.copy(alpha = .10f)
     val axis = Dim.copy(alpha = .6f)
     val dot = Panel
-    Row(Modifier.fillMaxWidth()) {
+    TimeFlow { Row(Modifier.fillMaxWidth()) {
     Column(Modifier.weight(1f)) {
     Canvas(Modifier.fillMaxWidth().height(142.dp).padding(horizontal = 5.dp,vertical = 6.dp)
         .pointerInput(start,metric) {
@@ -152,15 +151,15 @@ private fun TrendChart(data: List<Trend>, metric: Int, start: Long, end: Long) {
         drawCircle(color,5.dp.toPx(),where)
         drawCircle(dot,2.dp.toPx(),where)
     }
-    TimeAxis(listOf(start,start+range/2,end).map { stamp(it,format) })
+    TimeAxis(listOf(start,start+range/2,end).map { if (range > 86400000L) stamp(it,tr(R.string.pattern_short)) else stamp(it,"HH:mm") })
     }
     if (metric == 0) Column(Modifier.height(142.dp).padding(start = 4.dp),
         horizontalAlignment = Alignment.End,verticalArrangement = Arrangement.SpaceBetween) {
         for (mark in listOf("100%","50%","0%"))
             Text(mark,fontSize = 11.sp,lineHeight = 14.sp,color = Dim)
     }
-    }
+    } }
     HorizontalDivider()
-    PairLine("最低 / 最高",value(min) + "  /  " + value(max))
-    Help("怎么看曲线？","点按曲线可查看这一段的平均值。空白表示缺少读数。电流为正表示充入，为负表示耗电。")
+    PairLine(tr(R.string.low_high),value(min) + "  /  " + value(max))
+    Help(tr(R.string.curve_help),tr(R.string.curve_help_text))
 }

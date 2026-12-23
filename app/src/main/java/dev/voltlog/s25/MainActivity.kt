@@ -33,9 +33,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
-enum class Screen(val title: String) {
-    BATTERY("Voltrise"), LIVE("实时数据"), HEALTH("电池健康与温度"), SETTINGS("设置"), HISTORY("历史记录"), USAGE("今日应用耗电"),
-    DEBUG("真机调试"), LINK("进阶功能"), REMINDERS("充电和温度提醒"), ACCESS("后台运行"), ABOUT("关于 Voltrise"), RECOGNITION("识别情况"), NAMES("充电名称"), SKY("天气风景"), BACKUP("备份和恢复")
+enum class Screen(private val words: Int) {
+    BATTERY(R.string.app_name), LIVE(R.string.live_data), HEALTH(R.string.health_and_heat), SETTINGS(R.string.settings), HISTORY(R.string.history), USAGE(R.string.usage_today),
+    DEBUG(R.string.debug_title), LINK(R.string.advanced), REMINDERS(R.string.alerts_title), ACCESS(R.string.background), ABOUT(R.string.about), RECOGNITION(R.string.detection), NAMES(R.string.charge_names), SKY(R.string.sky_title), BACKUP(R.string.backup_title), LANGUAGE(R.string.language_title);
+    val title get() = tr(words)
 }
 
 // Distinct activities keep the platform's window and predictive back animations.
@@ -103,7 +104,7 @@ open class BatteryActivity : ComponentActivity() {
     private fun open(intent: Intent, fallback: Intent = Intent(Settings.ACTION_SETTINGS)) {
         runCatching { startActivity(intent) }.onFailure {
             runCatching { startActivity(fallback) }.onFailure {
-                Toast.makeText(this,"请在系统设置中手动打开",Toast.LENGTH_LONG).show()
+                Toast.makeText(this,tr(R.string.open_by_hand),Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -144,8 +145,8 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     val ink = White
-                    if (page != Screen.BATTERY) IconButton(onClick = { host.finish() },modifier = Modifier.semantics { contentDescription = "返回" }) {
-                        Canvas(Modifier.size(24.dp)) {
+                    if (page != Screen.BATTERY) IconButton(onClick = { host.finish() },modifier = Modifier.semantics { contentDescription = tr(R.string.back) }) {
+                        Canvas(Modifier.size(24.dp).mirrored()) {
                             val p = Offset(7.dp.toPx(),center.y)
                             drawLine(ink,Offset(16.dp.toPx(),3.dp.toPx()),p,1.8.dp.toPx(),StrokeCap.Round)
                             drawLine(ink,p,Offset(16.dp.toPx(),21.dp.toPx()),1.8.dp.toPx(),StrokeCap.Round)
@@ -154,7 +155,7 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
                     Text(page.title,Modifier.semantics { heading() }.padding(start = if (page == Screen.BATTERY) 9.dp else 3.dp).weight(1f),fontSize = if (page == Screen.BATTERY) 24.sp else 21.sp,fontWeight = FontWeight.Bold)
                     if (page == Screen.BATTERY) {
                         IconButton(onClick = { host.show(Screen.SETTINGS) }) {
-                            Icon(Icons.Outlined.Settings,"设置",Modifier.size(24.dp))
+                            Icon(Icons.Outlined.Settings,tr(R.string.settings),Modifier.size(24.dp))
                         }
                     }
                 }
@@ -181,6 +182,7 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
                 Screen.NAMES -> NamesPage(app)
                 Screen.SKY -> SkyPage(host)
                 Screen.BACKUP -> BackupPage(app)
+                Screen.LANGUAGE -> LanguagePage(app)
             }
         }
     }

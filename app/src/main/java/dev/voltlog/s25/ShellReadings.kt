@@ -40,6 +40,6 @@ class ShellReadings @JvmOverloads constructor(private val context: Context? = nu
         val v = read(true, UsageParser::parse)
         JSONObject().put("epoch", v.since).put("apps", v.apps.toJson()).toString()
             .also { require(it.length < 300000) }
-    }.getOrElse { JSONObject().put("error", it.message ?: "系统拒绝读取").toString() }
+    }.getOrElse { JSONObject().put("error", it.message ?: "refused by the system").toString() }
     override fun destroy() { exitProcess(0) }
 }

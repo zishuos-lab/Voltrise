@@ -4,9 +4,9 @@
 
 A battery monitor for Android with no ads, no account and no payments. The home page is a lake: it grows and shrinks with the battery, and a waterfall fills it while the phone is charging.
 
-![Home page: full, charging and low battery](docs/home.png)
+![The home page in English, Chinese, Russian, Spanish and Arabic](docs/languages.png)
 
-*All screenshots use sample data. The app's interface is in Chinese only for now.*
+*All screenshots use sample data.*
 
 ## Download
 
@@ -21,7 +21,12 @@ Get the APK from [Releases](../../releases/latest) and open it on your phone. An
 - **Battery health.** Estimated from real charges and marked as an estimate.
 - **Alerts** for a charge level and for high temperature.
 - **Weather in the picture** (optional). Rain outside means rain on the lake.
+- **Five languages.** English, Simplified Chinese, Russian, Spanish and Arabic. The app follows the phone's language, or you can pick one in its settings.
 - **Backup.** Export all records to a file and import them on another phone.
+
+The pictures below show the Chinese interface.
+
+![Home page: full, charging and low battery](docs/home.png)
 
 ![Looking back, and the parts of one charge](docs/look-back.png)
 
@@ -48,6 +53,12 @@ You need JDK 21 and the Android SDK with API 37. Set `ANDROID_HOME`, then run:
 ```
 
 The release APK in `app/build/outputs/apk/release` is unsigned, so sign it with your own key. A build signed with a different key cannot be installed over another copy of Voltrise.
+
+## Translations
+
+The Russian, Spanish and Arabic texts have not been checked by native speakers yet. Corrections are welcome as an issue or a pull request. The texts are in `app/src/main/res/values*/strings.xml`.
+
+To add a language, translate `values/strings.xml` into a new folder, then add the language to `res/xml/languages.xml` and to `Language` in `Words.kt`.
 
 ## Credits
 

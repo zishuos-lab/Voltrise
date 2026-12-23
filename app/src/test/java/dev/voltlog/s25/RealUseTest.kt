@@ -6,6 +6,8 @@ import org.junit.Test
 
 // VirtualDeviceTest covers every reporting style at a constant load. This one covers a few
 // styles with the load people really cause: screen on and off, bursts, taper and a weak charger.
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class RealUseTest {
     class Tally(val name: String) { var n=0; var shown=0; var direct=0; var wrongDir=0; var wrongUnit=0; var absent=0; var hides=0
         val first=mutableListOf<Int>(); var never=0; var devices=0; var longest=0; val bad=mutableListOf<String>()

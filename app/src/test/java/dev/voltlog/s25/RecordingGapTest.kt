@@ -6,6 +6,8 @@ import java.time.ZoneId
 import org.junit.Assert.*
 import org.junit.Test
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class RecordingGapTest {
     private val zone = ZoneId.of("Asia/Shanghai")
     private val date = LocalDate.of(2026,12,21)
@@ -113,7 +115,7 @@ class RecordingGapTest {
     @Test fun brandOrManufacturerSelectsOnlyDocumentedInstructions() {
         val samsung=backgroundGuide(" SAMSUNG ","unknown")
         assertTrue(samsung.samsung)
-        assertEquals("永不自动休眠的应用",samsung.title)
+        assertEquals("从不自动休眠的应用程序",samsung.title)
         assertTrue(samsung.steps.joinToString().contains("后台使用限制"))
         val honor=backgroundGuide("unknown","HONOR")
         assertEquals(honor,backgroundGuide("HUAWEI","other"))

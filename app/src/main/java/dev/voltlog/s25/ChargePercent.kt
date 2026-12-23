@@ -7,27 +7,16 @@ import kotlin.math.abs
 fun wholePercent(level: Int, scale: Int): Int? =
     if (scale > 0 && level in 0..scale) (level * 100L / scale).toInt() else null
 
-enum class LevelSource(val label: String, val estimated: Boolean = false) {
-    RATIO("系统比例"),
-    COUNTER("电量计估算",true),
-    INTEGRAL("电流积分估算",true),
-    WHOLE("系统整数")
+enum class LevelSource(private val words: Int, val estimated: Boolean = false) {
+    RATIO(R.string.source_ratio),
+    COUNTER(R.string.source_counter,true),
+    INTEGRAL(R.string.source_integral,true),
+    WHOLE(R.string.source_whole);
+    val label get() = tr(words)
 }
 
 data class ChargePercent(val percent: Double, val source: LevelSource, val capacity: Double? = null) {
     val text get() = percent.f(2) + "%"
-    val shortText get() = when (source) {
-        LevelSource.WHOLE -> "$text (整数)"
-        LevelSource.RATIO -> text
-        else -> "≈$text"
-    }
-    fun explanation(level: Int): String = when (source) {
-        LevelSource.WHOLE -> "系统电量为 $level%。目前只有整数读数，末尾的 00 仅用于统一格式。"
-        LevelSource.RATIO -> "按系统广播的 level 和 scale 换算。显示两位小数，实际分辨率取决于设备。"
-        else -> "以系统 $level% 为基准，" +
-            (if (source == LevelSource.COUNTER) "根据电量计的变化" else "根据已校验电流随时间的变化") +
-            "和约 ${capacity?.f(0)} mAh 满充容量估算小数部分。系统电量变化时重新对齐。显示两位小数不代表测量误差只有 0.01%。"
-    }
 }
 
 /**

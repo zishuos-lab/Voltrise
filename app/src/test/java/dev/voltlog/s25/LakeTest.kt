@@ -108,8 +108,8 @@ class LakeTest {
     }
 
     private fun live(level: Int, plugged: Boolean, status: Int = if (plugged) BM.BATTERY_STATUS_CHARGING else BM.BATTERY_STATUS_DISCHARGING,
-                     watts: Double? = if (plugged) 23.9 else -1.55, eta: String = if (plugged) "充满还需 34 分" else "预计可用 1 小时 50 分",
-                     left: Long? = 34*minute, goal: Long? = null, slow: Boolean = false, temp: Double = 31.0, start: Long? = null): Live {
+                     watts: Double? = if (plugged) 23.9 else -1.55, eta: Eta = Eta.LEFT,
+                     left: Long? = if (plugged) 34*minute else 110*minute, goal: Long? = null, slow: Boolean = false, temp: Double = 31.0, start: Long? = null): Live {
         val t = System.currentTimeMillis()
         val plug = if (plugged) 1 else 0
         val raw = Raw(t,500000,plug,level,status,4100,temp,110,if (plugged) 5_800_000 else -378_000,2_000_000,null,null,emptyMap(),"")
@@ -238,13 +238,13 @@ class LakeTest {
     }
     @Test fun homeInEveryLook() {
         org.robolectric.shadows.ShadowBuild.setManufacturer("samsung")
-        home(live(100,true,BM.BATTERY_STATUS_FULL,.0,"电池已满",null)); ui.onNodeWithText("可以拔线了").assertExists(); shot("full")
+        home(live(100,true,BM.BATTERY_STATUS_FULL,.0,Eta.FULL,null)); ui.onNodeWithText("可以拔线了").assertExists(); shot("full")
         home(live(15,false,temp = 43.0),w = Weather(0,29.0,System.currentTimeMillis())); ui.onNodeWithTag("saying").assertExists()
         ui.onNodeWithText("大约还能用 1 小时 50 分钟").assertExists(); shot("low")
         home(live(58,true,goal = 20*minute),w = Weather(0,29.0,System.currentTimeMillis())); shot("charge")
         ui.onNodeWithTag("heading",useUnmergedTree = true).assertTextContains("2.0",substring = true)
         home(live(15,true)); shot("charge-low")
-        for ((n,l) in listOf("full" to live(100,true,BM.BATTERY_STATUS_FULL,.0,"电池已满",null),"low" to live(15,false),"charge" to live(58,true))) {
+        for ((n,l) in listOf("full" to live(100,true,BM.BATTERY_STATUS_FULL,.0,Eta.FULL,null),"low" to live(15,false),"charge" to live(58,true))) {
             home(l,true,w = Weather(0,22.0,System.currentTimeMillis())); shot("dark-$n")
         }
         for ((n,code) in listOf("rain" to 63,"snow" to 73,"cloudy" to 3,"fog" to 45,"thunder" to 95)) {

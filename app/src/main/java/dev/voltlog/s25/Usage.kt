@@ -62,7 +62,7 @@ object UsageParser {
                 }
             }
         }
-        require(since > 0 && values.isNotEmpty()) { "固件未提供可用的 bt / pwi 记录" }
+        require(since > 0 && values.isNotEmpty()) { "no bt / pwi records in this firmware" }
         return Counters(since, values.map { (id, value) ->
             Drain(id, (names[id] ?: names[id % 100000]).orEmpty().take(4).joinToString(" + "), value)
         })

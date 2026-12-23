@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="super_charger">Cargador superrápido</string>
+    <string name="super_charger_2">Cargador superrápido 2.0</string>
+    <string name="super_charger_connected">Cargador superrápido conectado</string>
+    <string name="super_charger_2_connected">Cargador superrápido 2.0 conectado</string>
+    <string name="super_charger_3">Cargador superrápido 3.0</string>
+    <string name="super_charger_3_connected">Cargador superrápido 3.0 conectado</string>
+    <string name="pad_super">Cargador superrápido inalámbrico</string>
+    <string name="pad_super_connected">Cargador superrápido inalámbrico conectado</string>
+    <string name="guide_samsung">Aplicaciones sin autosuspensión</string>
+    <string name="guide_samsung_2">Toca Límites de uso en segundo plano y después Aplicaciones sin autosuspensión.</string>
+</resources>

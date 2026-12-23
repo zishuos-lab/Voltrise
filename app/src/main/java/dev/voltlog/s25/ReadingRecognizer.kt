@@ -3,14 +3,25 @@ package dev.voltlog.s25
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-enum class Scale(val label: String) { AUTO("自动"), MICRO("µA"), MILLI("mA") }
-enum class Polarity(val label: String) { AUTO("自动"), POS("充电为正"), NEG("充电为负") }
-enum class CounterUnit(val label: String, val multiplier: Long) {
-    UNKNOWN("未确认",0), MICRO("µAh",1), MILLI("mAh",1000)
+enum class Scale(private val unit: String? = null) {
+    AUTO, MICRO("µA"), MILLI("mA");
+    val label get() = unit ?: tr(R.string.automatic)
 }
-enum class VoltageUnit(val label: String) { UNKNOWN("未确认"), V("V"), MV("mV"), UV("µV") }
-enum class Availability(val label: String) {
-    READY("已识别"), LEARNING("正在了解"), ABSENT("这台设备不提供")
+enum class Polarity(private val words: Int) {
+    AUTO(R.string.automatic), POS(R.string.sign_positive), NEG(R.string.sign_negative);
+    val label get() = tr(words)
+}
+enum class CounterUnit(private val unit: String?, val multiplier: Long) {
+    UNKNOWN(null,0), MICRO("µAh",1), MILLI("mAh",1000);
+    val label get() = unit ?: tr(R.string.unconfirmed)
+}
+enum class VoltageUnit(private val unit: String? = null) {
+    UNKNOWN, V("V"), MV("mV"), UV("µV");
+    val label get() = unit ?: tr(R.string.unconfirmed)
+}
+enum class Availability(private val words: Int) {
+    READY(R.string.detected), LEARNING(R.string.measuring), ABSENT(R.string.absent);
+    val label get() = tr(words)
 }
 
 data class Calibration(

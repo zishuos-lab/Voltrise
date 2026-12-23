@@ -18,7 +18,7 @@ private fun String?.usableName() = this?.trim()?.takeUnless {
 }
 
 internal fun displayName(model: String, manufacturer: String, market: () -> String?, device: () -> String?,
-                         fallback: String = "这台手机"): String =
+                         fallback: String = tr(R.string.this_phone)): String =
     knownModel(model)?.name
         ?: runCatching { market().usableName() }.getOrNull()
         ?: runCatching { device().usableName() }.getOrNull()

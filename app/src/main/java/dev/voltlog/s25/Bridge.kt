@@ -17,7 +17,7 @@ data class Dump(val at: Long, val session: Long, val text: String, val shellHeal
     val soh = shellHealth?.takeIf { it in 1..110 } ?: Charger.dumpHealth(fields)
     val limit = Charger.dumpLimit(fields)
 }
-data class Link(val status: String = "未连接", val granted: Boolean = false, val ready: Boolean = false)
+data class Link(val status: Int = R.string.link_none, val granted: Boolean = false, val ready: Boolean = false)
 data class Ranking(val day: Daily? = null, val busy: Boolean = false, val error: String? = null)
 
 class Bridge(private val app: Context, private val scope: CoroutineScope) {
@@ -37,37 +37,37 @@ class Bridge(private val app: Context, private val scope: CoroutineScope) {
         .daemon(false).processNameSuffix("reader").tag("voltlog_readonly").version(1)
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            if (!allowed()) { clear("未连接或未授权"); return }
+            if (!allowed()) { clear(R.string.link_missing); return }
             if (binder == null || !binder.pingBinder()) { tryBackup(); return }
             binding = false
             timeout?.cancel()
             remote = IReadings.Stub.asInterface(binder)
-            state.value = Link("已授权 · ADB", granted = true, ready = true)
+            state.value = Link(R.string.link_adb, granted = true, ready = true)
             refreshDump()
             refreshUsage()
         }
-        override fun onServiceDisconnected(name: ComponentName?) { clear("连接中断，点按重连") }
+        override fun onServiceDisconnected(name: ComponentName?) { clear(R.string.link_lost) }
     }
     private fun tryBackup() {
         if (!binding || remote != null) return
-        if (!allowed()) { clear("未连接或未授权"); return }
+        if (!allowed()) { clear(R.string.link_missing); return }
         binding = false
         remote = BinderReadings()
-        state.value = Link("已授权 · Binder 备用方式",granted = true,ready = true)
+        state.value = Link(R.string.link_binder,granted = true,ready = true)
         refreshDump()
         refreshUsage(force = true)
     }
     fun init() {
-        Shizuku.addBinderDeadListener { clear("Shizuku 已停止") }
+        Shizuku.addBinderDeadListener { clear(R.string.link_stopped) }
         Shizuku.addRequestPermissionResultListener { code, result ->
             if (code == 31) {
                 if (result == PackageManager.PERMISSION_GRANTED) checkLink()
-                else clear("未获授权，请在 Shizuku 中允许")
+                else clear(R.string.link_refused)
             }
         }
         Shizuku.addBinderReceivedListenerSticky { checkLink() }
     }
-    private fun clear(label: String) {
+    private fun clear(label: Int) {
         timeout?.cancel()
         binding = false
         remote = null
@@ -84,18 +84,18 @@ class Bridge(private val app: Context, private val scope: CoroutineScope) {
     fun checkLink(request: Boolean = false) {
         runCatching {
             when {
-                !Shizuku.pingBinder() -> clear("请先启动 Shizuku")
-                Shizuku.isPreV11() || Shizuku.getVersion() < 13 -> clear("请升级至 Shizuku 13 或更新版")
-                Shizuku.getUid() != 2000 -> clear("只支持 ADB 模式")
+                !Shizuku.pingBinder() -> clear(R.string.link_start)
+                Shizuku.isPreV11() || Shizuku.getVersion() < 13 -> clear(R.string.link_update)
+                Shizuku.getUid() != 2000 -> clear(R.string.link_adb_only)
                 !allowed() -> {
-                    clear("尚未授权")
+                    clear(R.string.link_unasked)
                     if (request) {
-                        if (Shizuku.shouldShowRequestPermissionRationale()) clear("请在 Shizuku 中手动允许")
+                        if (Shizuku.shouldShowRequestPermissionRationale()) clear(R.string.link_by_hand)
                         else Shizuku.requestPermission(31)
                     }
                 }
                 (remote?.asBinder()?.pingBinder() != true || request && remote is BinderReadings) && (!binding || request) -> {
-                    state.value = Link("正在连接…", granted = true)
+                    state.value = Link(R.string.link_busy, granted = true)
                     binding = true
                     remote = null
                     timeout?.cancel()
@@ -103,21 +103,21 @@ class Bridge(private val app: Context, private val scope: CoroutineScope) {
                     runCatching { Shizuku.bindUserService(args, connection) }.onFailure { tryBackup() }
                 }
             }
-        }.onFailure { clear("连接失败，请重试") }
+        }.onFailure { clear(R.string.link_failed) }
     }
     fun refreshDump(session: Long = currentSession) {
         val reader = remote ?: return
         if (!dumpLock.tryLock()) return
         scope.launch(Dispatchers.IO) {
             try {
-                if (!allowed()) { clear("未连接或未授权"); return@launch }
+                if (!allowed()) { clear(R.string.link_missing); return@launch }
                 val text = reader.battery()
                 val soh = runCatching { reader.stateOfHealth() }.getOrNull()
                 if (reader === remote && session == currentSession) {
                     dump.value = Dump(System.currentTimeMillis(), session, text, soh?.takeUnless { it == Int.MIN_VALUE })
                     error.value = null
                 }
-            } catch (_: Exception) { error.value = "读取 dumpsys battery 失败，检查授权后重试" }
+            } catch (_: Exception) { error.value = tr(R.string.dump_failed) }
             finally { dumpLock.unlock() }
         }
     }
@@ -146,7 +146,7 @@ class Bridge(private val app: Context, private val scope: CoroutineScope) {
         lastTry = clock
         scope.launch(Dispatchers.IO) {
             try {
-                if (!allowed()) { clear("未连接或未授权"); return@launch }
+                if (!allowed()) { clear(R.string.link_missing); return@launch }
                 val now = System.currentTimeMillis()
                 val previous = saved()?.takeIf { it.day == Daily.dayOf(now) }
                 if (!force && previous != null && now - previous.end in 0L..899999L) {
@@ -164,7 +164,7 @@ class Bridge(private val app: Context, private val scope: CoroutineScope) {
                 }
             } catch (e: Exception) {
                 if (reader === remote) ranking.value = ranking.value.copy(busy = false,
-                    error = "无法读取应用耗电。${e.message.orEmpty().take(90)}")
+                    error = e.message.orEmpty().take(90))
             } finally { rankingLock.unlock() }
         }
     }

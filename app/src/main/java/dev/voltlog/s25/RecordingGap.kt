@@ -7,13 +7,14 @@ import kotlin.math.abs
 internal const val GAP_LIMIT = 10 * 60_000L
 internal const val DAY_MS = 86_400_000L
 
-internal enum class StopReason(val detail: String, val prompt: Boolean = false) {
-    SYSTEM("系统为了省电或腾出内存，关掉了 Voltrise",true),
-    UNKNOWN("记录中断过",true),
-    ERROR("Voltrise 出错停止过",true),
+internal enum class StopReason(private val words: Int, val prompt: Boolean = false) {
+    SYSTEM(R.string.stop_system,true),
+    UNKNOWN(R.string.stop_unknown,true),
+    ERROR(R.string.stop_error,true),
     // Android reports a force stop and clearing recent apps alike, so do not claim which.
-    USER("Voltrise 被停止过，可能是清理了后台",true),
-    REBOOT("关机期间没有记录")
+    USER(R.string.stop_user,true),
+    REBOOT(R.string.stop_reboot);
+    val detail get() = tr(words)
 }
 
 internal data class RecordingGap(val start: Long, val end: Long, val reason: StopReason)
@@ -54,9 +55,9 @@ internal fun missingTime(ms: Long): String {
     val minutes = (ms + 59_999) / 60_000
     val hours = minutes / 60
     return when {
-        hours == 0L -> "$minutes 分钟"
-        minutes % 60 == 0L -> "$hours 小时"
-        else -> "$hours 小时 ${minutes % 60} 分钟"
+        hours == 0L -> tr(R.string.long_min,minutes)
+        minutes % 60 == 0L -> tr(R.string.long_h,hours)
+        else -> tr(R.string.long_h_min,hours,minutes % 60)
     }
 }
 
@@ -71,21 +72,21 @@ internal data class BackgroundGuide(val title: String, val steps: List<String>, 
 
 internal fun backgroundGuide(manufacturer: String, brand: String): BackgroundGuide {
     val names = setOf(manufacturer.trim().lowercase(),brand.trim().lowercase())
-    val lock = "（可选）打开最近任务，下拉或长按 Voltrise 卡片，点锁形图标。"
+    val lock = tr(R.string.guide_lock)
     return when {
-        "samsung" in names -> BackgroundGuide("永不自动休眠的应用",listOf(
-            "打开系统「设置」，点「电池」。",
-            "点「后台使用限制」，再点「永不自动休眠的应用」。",
-            "点 ＋ 添加「Voltrise」。"
+        "samsung" in names -> BackgroundGuide(tr(R.string.guide_samsung),listOf(
+            tr(R.string.guide_samsung_1),
+            tr(R.string.guide_samsung_2),
+            tr(R.string.guide_samsung_3)
         ),true)
-        "honor" in names || "huawei" in names -> BackgroundGuide("启动管理",listOf(
-            "打开系统「设置」，搜索「启动管理」。",
-            "找到 Voltrise，关掉「自动管理」。",
-            "打开「允许自启动」「允许关联启动」「允许后台活动」。",lock
+        "honor" in names || "huawei" in names -> BackgroundGuide(tr(R.string.guide_honor),listOf(
+            tr(R.string.guide_honor_1),
+            tr(R.string.guide_honor_2),
+            tr(R.string.guide_honor_3),lock
         ))
-        else -> BackgroundGuide("自启动和后台运行",listOf(
-            "打开系统「设置」，搜索「自启动」，允许 Voltrise 自启动。",
-            "再搜索「后台」或「耗电」，把 Voltrise 设为允许后台运行或不限制。",lock
+        else -> BackgroundGuide(tr(R.string.guide_other),listOf(
+            tr(R.string.guide_other_1),
+            tr(R.string.guide_other_2),lock
         ))
     }
 }

@@ -5,6 +5,8 @@ import kotlin.random.Random
 import org.junit.Assert.*
 import org.junit.Test
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class VirtualDeviceTest {
     enum class Meter { MICRO, MILLI, NONE, STUCK, OFFSET }
     enum class Amps { MICRO, MILLI, NONE, ZERO, HALF }

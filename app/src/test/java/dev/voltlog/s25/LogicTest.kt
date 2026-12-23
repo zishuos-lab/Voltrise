@@ -5,6 +5,8 @@ import org.junit.Test
 import java.time.Instant
 import java.time.ZoneOffset
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class LogicTest {
     @Test fun negotiatedUnitsAndLimits() {
         assertEquals(45.0,Charger.negotiated(4500000,10000000)!!,1e-6)

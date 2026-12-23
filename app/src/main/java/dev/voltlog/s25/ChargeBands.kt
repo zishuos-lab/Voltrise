@@ -3,7 +3,6 @@ package dev.voltlog.s25
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,20 +38,20 @@ internal fun ChargeBands(bands: List<Band>) {
     if (bands.isEmpty()) return
     val best = bands.maxOf { it.speed }
     Column(Modifier.testTag("bands"),verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text("每一段用了多久",fontSize = 16.sp,fontWeight = FontWeight.Medium)
+        Text(tr(R.string.bands_title),fontSize = 16.sp,fontWeight = FontWeight.Medium)
         for (b in bands) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Spread {
-                Text("${b.from}% → ${b.to}%",Modifier.padding(end = 8.dp),fontSize = 15.sp,lineHeight = 21.sp,color = Dim)
+                Text(ltr("${b.from}% → ${b.to}%"),Modifier.padding(end = 8.dp),fontSize = 15.sp,lineHeight = 21.sp,color = Dim)
                 Text(duration(b.ms),fontSize = 15.sp,lineHeight = 21.sp)
             }
             Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Raised)) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth((b.speed / best).toFloat().coerceIn(.02f,1f)).clip(CircleShape).background(Mint))
             }
         }
-        Hint("绿条越长，充得越快")
+        Hint(tr(R.string.bands_note))
         val last = bands.last()
-        if (last.to == 100 && last.from >= 80 && bands.size > 1) Help("为什么最后一段最慢？".takeIf { last.speed == bands.minOf { it.speed } } ?: "为什么快慢不一样？",
-            deviceText("快充满时，手机会主动放慢充电来保护电池。边充边用、电池发热，也会让某一段变慢。赶时间的话，充到 80% 到 90% 就可以走了。"))
-        else Help("为什么快慢不一样？",deviceText("电量越高，手机充得越慢。边充边用、电池发热，也会让某一段变慢。"))
+        if (last.to == 100 && last.from >= 80 && bands.size > 1) Help(tr(R.string.bands_last).takeIf { last.speed == bands.minOf { it.speed } } ?: tr(R.string.bands_why),
+            tr(R.string.bands_last_text))
+        else Help(tr(R.string.bands_why),tr(R.string.bands_why_text))
     }
 }

@@ -180,15 +180,15 @@ class WeatherTest {
     @Test fun fullBatteryOnTheCableSaysFull() {
         val raw = Raw(0,-20,2,100,BM.BATTERY_STATUS_FULL,4400,31.0,0,null,null,null,null,emptyMap(),"")
         val s = Session(0,1,90,null,0,0,100,null,null,true,31.0)
-        fun live(status: String) = Live(raw,s,-20.0,-.1,"电池已满",null,null,Calibration(),true,
+        fun live(status: Power) = Live(raw,s,-20.0,-.1,Eta.FULL,null,null,Calibration(),true,
             ChargePercent(100.0,LevelSource.WHOLE),draining=true,status=status)
-        assertEquals("已充满",live("已充满").statusText)
-        assertEquals("已连接电源",live("充电中").statusText)
+        assertEquals("已充满",live(Power.FULL).statusText)
+        assertEquals("已连接电源",live(Power.CHARGING).statusText)
         // Seen on the phone: full on a PC's USB port, and the notification said "充电太慢".
-        assertEquals("已充满",live("已充满").copy(slow=true).noticeText)
-        assertEquals("充电太慢",live("充电中").copy(slow=true).noticeText)
-        assertEquals("正在耗电",live("充电中").noticeText)
-        assertEquals("未充电",live("已充满").let { it.copy(raw=it.raw.copy(plugged=0)) }.noticeText)
+        assertEquals("已充满",live(Power.FULL).copy(slow=true).noticeText)
+        assertEquals("充电太慢",live(Power.CHARGING).copy(slow=true).noticeText)
+        assertEquals("正在耗电",live(Power.CHARGING).noticeText)
+        assertEquals("未充电",live(Power.FULL).let { it.copy(raw=it.raw.copy(plugged=0)) }.noticeText)
     }
 
     private fun shot(name: String) {
@@ -245,8 +245,8 @@ class WeatherTest {
         val signal = ChargerSignal(1,null,null,null,null) // nothing to ask about
         app.running.value = true
         app.live.value = Live(raw,Session(now-60000,1,69,null,now,500,70,null,null,true,31.0,span=60000,
-            signals=SignalSpans.encode(listOf(SignalSpan(signal,60000)))),4000.0,16.4,"充满还需 38 分",null,null,
-            Calibration(),true,ChargePercent(70.0,LevelSource.WHOLE))
+            signals=SignalSpans.encode(listOf(SignalSpan(signal,60000)))),4000.0,16.4,Eta.LEFT,null,null,
+            Calibration(),true,ChargePercent(70.0,LevelSource.WHOLE),2313000L)
         val screen = mutableStateOf(Screen.BATTERY)
         ui.runOnIdle { ui.activity.allowed = true; ui.activity.unrestricted = true }
         page(night,1.3f) { key(screen.value) { BatteryRoot(ui.activity,screen.value) } }

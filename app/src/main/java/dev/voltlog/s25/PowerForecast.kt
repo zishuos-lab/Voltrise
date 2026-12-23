@@ -3,14 +3,34 @@ package dev.voltlog.s25
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-const val SLOW_CHARGE = "充电太慢，电量可能还会下降"
-const val WEAK_CHARGE = "充电很慢，暂时算不出时间"
+val SLOW_CHARGE get() = tr(R.string.slow_charge)
+val WEAK_CHARGE get() = tr(R.string.weak_charge)
+
+// What can be said about the time left. The words are made where they are shown.
+enum class Eta { FULL, SLOW, PAUSED, WEAK, UNKNOWN, LEFT }
+val Live.etaText get() = when (eta) {
+    Eta.FULL -> tr(R.string.battery_full)
+    Eta.SLOW -> SLOW_CHARGE
+    Eta.PAUSED -> tr(R.string.charge_paused)
+    Eta.WEAK -> WEAK_CHARGE
+    Eta.UNKNOWN -> tr(R.string.estimating)
+    Eta.LEFT -> remainingMs?.let { if (raw.kind != 0) tr(R.string.full_in,duration(it)) else tr(R.string.lasts,duration(it)) } ?: tr(R.string.estimating)
+}
+val Live.etaHome: String get() {
+    val left = remainingMs?.takeIf { eta == Eta.LEFT }
+    return when {
+        status == Power.FULL && raw.plugged != 0 -> tr(R.string.unplug_now)
+        left == null -> etaText
+        raw.kind != 0 -> tr(R.string.full_in,durationLong(left))
+        else -> tr(R.string.lasts_home,durationLong(left))
+    }
+}
 
 fun powerText(w: Double?): String = when {
-    w == null || !w.isFinite() -> "正在了解"
+    w == null || !w.isFinite() -> tr(R.string.measuring)
     w == 0.0 -> "0.00 W"
-    w > 0 -> "充入 ${w.f(2)} W"
-    else -> "耗电 ${(-w).f(2)} W"
+    w > 0 -> tr(R.string.power_in,w.f(2))
+    else -> tr(R.string.power_out,(-w).f(2))
 }
 
 data class Forecast(val remaining: Long? = null, val target: Long? = null, val slow: Boolean = false,

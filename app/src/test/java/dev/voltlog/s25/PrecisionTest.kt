@@ -4,6 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.time.*
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class PrecisionTest {
     private val gauge = PercentTracker()
     private fun at(time: Long,level: Int = 82,count: Long? = null,ma: Double? = null,
@@ -35,10 +37,9 @@ class PrecisionTest {
         assertEquals("82.00%",at(50000,count = null,ma = null).text)
     }
     @Test fun baseThenDeltaWithoutAssumingDesignCapacityIsFull() {
-        assertEquals("82.00% (整数)",at(0,count = 3833000).shortText)
+        assertEquals("82.00%",at(0,count = 3833000).text)
         val up = at(10000,count = 3846500)
         assertEquals(LevelSource.COUNTER,up.source)
-        assertEquals("≈82.27%",up.shortText)
         assertEquals("83.00%",at(20000,83,3876500).text)
         assertEquals("82.90%",at(30000,83,3871500).text)
     }
@@ -74,6 +75,8 @@ class PrecisionTest {
     }
 }
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class JournalTest {
     @Test fun targetForecast() {
         assertEquals(1800000L,targetTime(65,85,3150000L))

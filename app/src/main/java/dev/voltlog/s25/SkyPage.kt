@@ -24,12 +24,12 @@ fun SkyCard(host: BatteryActivity) {
     if (s.asked || s.on) return
     val phone = remember { host.app.sky.phone.available() }
     Sheet {
-        Title("让风景跟着天气变")
-        Hint(if (phone) deviceText("跟你手机天气应用显示的一样。接下来系统会问要不要允许使用小组件，选允许就行。")
-            else "外面下雨，图里也下雨。查天气要用到大致位置，不想给也可以自己选城市。")
+        Title(tr(R.string.sky_card))
+        Hint(if (phone) tr(R.string.sky_card_phone)
+            else tr(R.string.sky_card_other))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp),verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { host.startSky() }) { Text("开启",fontSize = 16.sp) }
-            TextButton(onClick = { host.app.sky.turnOff() }) { Text("不用了",fontSize = 16.sp) }
+            Button(onClick = { host.startSky() }) { Text(tr(R.string.sky_on),fontSize = 16.sp) }
+            TextButton(onClick = { host.app.sky.turnOff() }) { Text(tr(R.string.no_thanks),fontSize = 16.sp) }
         }
     }
 }
@@ -57,41 +57,41 @@ fun SkyPage(host: BatteryActivity) {
     Page {
         Group {
             Box(Modifier.padding(horizontal = 19.dp)) {
-                Toggle("风景跟随天气",s.on,Symbol.SKY) { if (it) host.startSky() else sky.turnOff() }
+                Toggle(tr(R.string.sky_switch),s.on,Symbol.SKY) { if (it) host.startSky() else sky.turnOff() }
             }
         }
         if (s.on) {
             Sheet {
                 val w = s.weather?.takeIf { it.usable(System.currentTimeMillis()) }
-                Title(if (w != null) (if (s.widget != null && s.trouble == null) deviceText("手机天气") else s.place?.name ?: "当前位置") + " · " + w.text
-                    else if (s.busy) "正在查天气…" else "还没有查到天气")
-                s.trouble?.let { Hint(deviceText(it.text),Amber) }
-                w?.let { Hint("更新于 " + stamp(it.at,"HH:mm")) }
+                Title(if (w != null) (if (s.widget != null && s.trouble == null) tr(R.string.sky_phone) else s.place?.name ?: tr(R.string.sky_here)) + " · " + w.text
+                    else if (s.busy) tr(R.string.sky_loading) else tr(R.string.sky_none))
+                s.trouble?.let { Hint(it.text,Amber) }
+                w?.let { Hint("${tr(R.string.sky_updated)} " + stamp(it.at,"HH:mm")) }
             }
             Group {
                 if (phone) {
-                    SettingRow(Symbol.SKY,deviceText("跟随手机天气"),if (s.widget != null) "正在使用" else deviceText("跟手机天气应用显示的一样")) {
+                    SettingRow(Symbol.SKY,tr(R.string.sky_follow_phone),if (s.widget != null) tr(R.string.in_use) else tr(R.string.sky_same)) {
                         if (s.widget != null) scope.launch { sky.refresh(true) } else host.linkPhone()
                     }
                     RowDivider()
                 }
-                SettingRow(Symbol.SKY,"使用当前位置",when {
+                SettingRow(Symbol.SKY,tr(R.string.sky_use_here),when {
                     s.place != null || s.widget != null -> null
-                    sky.canLocate() -> "正在使用"
-                    else -> "点这里允许定位"
+                    sky.canLocate() -> tr(R.string.in_use)
+                    else -> tr(R.string.sky_allow_here)
                 }) { host.locateSky() }
             }
             Sheet {
-                Title(s.place?.let { "已选城市：${it.name}" } ?: "手动选择城市")
+                Title(s.place?.let { tr(R.string.city_chosen,it.name) } ?: tr(R.string.city_choose))
                 OutlinedTextField(text,{ text = it.take(30) },Modifier.fillMaxWidth(),singleLine = true,
-                    label = { Text("输入城市名，例如 北京") },
+                    label = { Text(tr(R.string.city_field)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { search() }))
                 Button(onClick = search,enabled = text.isNotBlank() && !searching) {
-                    Text(if (searching) "正在查找…" else "查找",fontSize = 16.sp)
+                    Text(if (searching) tr(R.string.searching) else tr(R.string.search),fontSize = 16.sp)
                 }
-                if (failed) Hint("暂时连不上天气服务，请稍后再试。",Amber)
-                if (found?.isEmpty() == true) Hint("没有找到，换个写法试试，比如只写市名。",Amber)
+                if (failed) Hint(tr(R.string.sky_offline),Amber)
+                if (found?.isEmpty() == true) Hint(tr(R.string.city_none),Amber)
                 found?.forEach { p ->
                     Column(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable {
                         sky.choose(p)
@@ -106,10 +106,10 @@ fun SkyPage(host: BatteryActivity) {
             }
         }
         Box(Modifier.padding(horizontal = 19.dp)) {
-            Help("会用到哪些数据？",deviceText("「跟随手机天气」只读取手机天气小组件上的文字，不用定位。没有读到时，才会用下面的方式查。\n\n其他方式只在打开应用时查天气，最多约半小时一次。会把大致位置（精确到约 10 公里）或你输入的城市名发给天气服务 Open-Meteo。电池记录不会上传。关闭这个功能后，应用不会联网。"))
+            Help(tr(R.string.sky_help),tr(R.string.sky_help_text))
         }
         Group {
-            SettingRow(Symbol.INFO,"天气数据来源","Open-Meteo.com · CC BY 4.0") {
+            SettingRow(Symbol.INFO,tr(R.string.sky_source),"Open-Meteo.com · CC BY 4.0") {
                 runCatching { host.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://open-meteo.com/"))) }
             }
         }

@@ -41,7 +41,7 @@ internal fun readingAt(rows: List<Point>, time: Long): Point? {
 internal fun momentLabel(time: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
     val days = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toEpochDay() -
         Instant.ofEpochMilli(time).atZone(zone).toLocalDate().toEpochDay()
-    return (when (days) { 0L -> "今天 "; 1L -> "昨天 "; else -> stamp(time,"M 月 d 日 ") }) + stamp(time,"HH:mm")
+    return (when (days) { 0L -> "${tr(R.string.today)} "; 1L -> "${tr(R.string.yesterday)} "; else -> dayStamp(time) + " " }) + stamp(time,"HH:mm")
 }
 
 @Stable
@@ -55,8 +55,8 @@ internal class Review(val rows: List<Point>, val since: Long, val end: Long) {
         get() = ((at - since).toDouble() / (end - since)).toFloat()
         set(v) { at = since + ((end - since) * v.coerceIn(0f,1f).toDouble()).toLong() }
     val label get() = momentLabel(at,end)
-    val state get() = point?.let { (if (it.plugged != 0) "已接电源" else "未充电") + (it.temp?.let { t -> " · ${t.f()} °C" } ?: "") }
-        ?: "这段时间没有记录"
+    val state get() = point?.let { (if (it.plugged != 0) tr(R.string.was_plugged) else tr(R.string.not_charging)) + (it.temp?.let { t -> " · ${t.f()} °C" } ?: "") }
+        ?: tr(R.string.no_record_then)
     companion object {
         fun of(rows: List<Point>, now: Long): Review? {
             val first = rows.firstOrNull() ?: return null
@@ -79,7 +79,7 @@ internal fun ReviewButton(open: Boolean, modifier: Modifier, action: () -> Unit)
                 Canvas(Modifier.size(16.dp)) { scale(size.width/24f,size.height/24f,Offset.Zero) { drawPath(mark,ink) } }
                 Spacer(Modifier.width(5.dp))
             }
-            Text(if (open) "回到现在" else "回看",color = ink,fontSize = 14.sp,lineHeight = 20.sp,fontWeight = FontWeight.Medium)
+            Text(if (open) tr(R.string.review_back) else tr(R.string.review),color = ink,fontSize = 14.sp,lineHeight = 20.sp,fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -87,11 +87,13 @@ internal fun ReviewButton(open: Boolean, modifier: Modifier, action: () -> Unit)
 @Composable
 internal fun ReviewBar(r: Review) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 19.dp,vertical = 12.dp)) {
-        Hint("左右滑动，看看之前的电量")
+        Hint(tr(R.string.review_hint))
+        TimeFlow {
         Slider(r.share,{ r.share = it },Modifier.fillMaxWidth().testTag("reviewSlider").semantics {
-            contentDescription = "回看时间"
-            stateDescription = r.label + "，" + (r.point?.let { "${it.level}%，" } ?: "") + r.state
+            contentDescription = tr(R.string.review_time)
+            stateDescription = listOfNotNull(r.label,r.point?.let { "${it.level}%" },r.state).joinToString(", ")
         },colors = SliderDefaults.colors(thumbColor = Blue,activeTrackColor = Blue,inactiveTrackColor = Raised))
-        TimeAxis(listOf(momentLabel(r.since,r.end),"现在"))
+        TimeAxis(listOf(momentLabel(r.since,r.end),tr(R.string.now)))
+        }
     }
 }

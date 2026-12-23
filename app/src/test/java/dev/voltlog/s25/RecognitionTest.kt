@@ -3,6 +3,8 @@ package dev.voltlog.s25
 import org.junit.Assert.*
 import org.junit.Test
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class) // for the words in the resources
+@org.robolectric.annotation.Config(sdk = [37])
 class RecognitionTest {
     @Test fun absoluteUnitsAndVoltageBounds() {
         for (level in listOf(1,50,100)) for (capacity in listOf(1000,5000,10100,12450,20000)) {

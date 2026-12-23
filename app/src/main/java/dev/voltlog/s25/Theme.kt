@@ -162,7 +162,7 @@ fun Help(title: String, message: String, value: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable(role = Role.Button) {
         android.app.AlertDialog.Builder(context).setTitle(title).setMessage(message)
-            .setPositiveButton("知道了",null).show()
+            .setPositiveButton(tr(R.string.got_it),null).show()
     }, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(23.dp).background(Blue.copy(alpha=.13f),CircleShape),contentAlignment=Alignment.Center) {
             Text("?",color=Blue,fontSize=15.sp,lineHeight=18.sp,fontWeight=FontWeight.Bold)
