@@ -130,7 +130,11 @@ class DeviceSmokeTest {
         app.enabled=true
         val task = requireNotNull(scheduler.getPendingJob(RECOVERY_JOB))
         assertTrue(task.isPersisted)
-        assertEquals(1800000L,task.intervalMillis)
+        assertEquals(900000L,task.intervalMillis)
+        // A phone that comes from an older version still has the longer interval.
+        scheduler.schedule(android.app.job.JobInfo.Builder(RECOVERY_JOB,task.service).setPeriodic(1800000L).setPersisted(true).build())
+        app.syncRecovery()
+        assertEquals(900000L,scheduler.getPendingJob(RECOVERY_JOB)!!.intervalMillis)
         assertEquals(RecoveryJob::class.java.name,task.service.className)
         app.running.value=true
         app.restoreRecorder()

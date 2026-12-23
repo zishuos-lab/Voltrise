@@ -22,6 +22,11 @@ class BootReceiver : BroadcastReceiver() {
     }
 }
 
+// Time to the next reading. While charging, the lock screen shows the power, so it is read more
+// often than on battery, where every reading costs a little.
+internal fun readPause(popup: Boolean, awake: Boolean, charging: Boolean) =
+    if (popup) 1000L else if (awake) SETTLE_MS else if (charging) 15_000L else 60_000L
+
 class CollectorService : Service() {
     companion object {
         const val STOP = "dev.voltlog.s25.STOP"
@@ -143,8 +148,8 @@ class CollectorService : Service() {
             }
             queue.trySend(Signal())
             while (isActive) {
-                val wait = if (popup.busy) 1000L else if (powerManager.isInteractive || tracker.pending) SETTLE_MS
-                    else if (active?.kind != 0 && active?.locked == false) 15000L else 60000L
+                val wait = readPause(popup.busy,powerManager.isInteractive || tracker.pending,
+                    active?.kind != 0 && (active?.locked == false || app.config.value.lockBar))
                 val signal = withTimeoutOrNull(wait) { queue.receive() } ?: Signal()
                 if (signal.finish) {
                     if (app.enabled) continue

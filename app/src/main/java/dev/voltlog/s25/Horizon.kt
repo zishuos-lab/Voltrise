@@ -22,7 +22,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.delay
 
 // Landscape coordinates use a 390 x 278 artboard. The lake is the battery: it grows and shrinks
-// with the level, and bare rings show where the water used to be. The sun follows the level too.
+// with the level, and bare rings show where the water used to be. The sky follows the time of day.
 internal const val LAKE_W = 390f
 internal const val LAKE_H = 278f
 
@@ -63,7 +63,7 @@ internal fun shoreline(size: Float): Path {
     }
 }
 
-private class RidgeArt {
+internal class RidgeArt {
     private fun path(d: String) = PathParser().parsePathString(d).toPath()
     val back = path("M0 149 Q18 137 37 142 L53 140 L87 151 L120 147 L150 138 L166 139 L185 128 L192 129 L215 106 L223 110 L244 91 L252 94 L260 87 L277 94 L284 93 L304 103 L323 91 L348 99 L390 77 V200 H0Z")
     val middle = path("M0 152 L14 148 L58 158 L76 156 L100 160 L126 154 L134 155 L164 145 L177 147 L191 140 L213 137 L241 117 L249 116 L271 100 L278 104 L288 103 L308 113 L326 112 L343 101 L366 88 L374 90 L390 80 V200 H0Z")
@@ -97,7 +97,13 @@ private class RidgeArt {
     // Pebbles and small puddles on the bare banks. The lake covers them as it grows.
     val pebbles = List(34) { floatArrayOf(8f+rng.nextFloat()*374f,190f+rng.nextFloat()*82f,1.3f+rng.nextFloat()*2.6f,rng.nextFloat()) }
     val puddles = listOf(floatArrayOf(78f,214f,17f),floatArrayOf(318f,243f,21f),floatArrayOf(132f,256f,13f),floatArrayOf(52f,247f,9f))
+    val pools = listOf(floatArrayOf(232f,226f,19f),floatArrayOf(318f,243f,21f),floatArrayOf(70f,246f,14f),floatArrayOf(176f,250f,11f))
     val glints = List(10) { i -> Triple(20f+(i*97%280),182f+9f*i,14f+i*13%26) }
+}
+
+// What the home page shows. The user picks one in the settings.
+enum class Landscape(val title: Int,val note: Int) {
+    LAKE(R.string.theme_lake,R.string.theme_lake_note), TIDE(R.string.theme_tide,R.string.theme_tide_note)
 }
 
 // Set in tests to draw one fixed moment.
@@ -135,36 +141,27 @@ private fun skyTime(moving: Boolean): FloatState {
 
 private fun wrap(v: Float, span: Float) = ((v % span) + span) % span
 
-private class Scene(val sky: List<Color>,val hill: List<Color>,val water: List<Color>,val sand: List<Color>,val ground: Color)
+internal class Scene(val sky: List<Color>,val hill: List<Color>,val water: List<Color>,val sand: List<Color>,val ground: Color)
 private fun colors(vararg v: Long) = v.map { Color(it) }
 
-private fun palette(dark: Boolean,plugged: Boolean,sky: Sky?,gloom: Float): Scene {
-    var air = when {
-        dark && plugged -> colors(0xFF102337,0xFF225575,0xFF68D9BA)
-        dark -> colors(0xFF161B3C,0xFF384280,0xFF96749C)
-        plugged -> colors(0xFFC3E7F8,0xFFECFAF5,0xFFFFE8B9)
-        else -> colors(0xFFCCD8FF,0xFFFFE9E3,0xFFFFD69C)
-    }
-    var hill = when {
-        dark && plugged -> colors(0xFF438F9C,0xFF367C8E,0xFF286174,0xFF0D3049)
-        dark -> colors(0xFF5F6499,0xFF444E84,0xFF323C6E,0xFF182345)
-        plugged -> colors(0xFFB5D6D2,0xFF87C3BE,0xFF599CA2,0xFF245976)
-        else -> colors(0xFFD5BED5,0xFFA49BCD,0xFF817FBC,0xFF474E8D)
-    }
-    var water = when {
-        dark && plugged -> colors(0xFF5FC7BC,0xFF2A7F93,0xFF123F5C)
-        dark -> colors(0xFFA98BB4,0xFF5A5F9E,0xFF2B3164)
-        plugged -> colors(0xFFD9F3EC,0xFF7FD0CB,0xFF2E9DAF)
-        else -> colors(0xFFFFE0C2,0xFFC9B4DC,0xFF7C7FC6)
-    }
-    var sand = when {
-        dark && plugged -> colors(0xFF4A5560,0xFF424D59,0xFF3A4551,0xFF323D49,0xFF2A3541)
-        dark -> colors(0xFF575070,0xFF4D4766,0xFF433E5C,0xFF393552,0xFF2F2C47)
-        plugged -> colors(0xFFF6EFD9,0xFFEFE3C6,0xFFE6D5B2,0xFFDAC59F,0xFFCBB48E)
-        else -> colors(0xFFFBF0DA,0xFFF6E4C6,0xFFEDD5B2,0xFFE1C3A0,0xFFD0AE90)
-    }
-    val grey = if (dark) colors(0xFF1A212D,0xFF2E3846,0xFF566271,0xFF3D4856,0xFF333D4A,0xFF29323E,0xFF18202B)
-        else colors(0xFFBFC9D6,0xFFD3DAE2,0xFFE2E6EA,0xFFAEB9C4,0xFF8E9BA9,0xFF6F7E8E,0xFF44546A)
+// The dark theme keeps the hour of the day but takes the glare out of it.
+private fun palette(day: Daylight,soft: Boolean,plugged: Boolean,sky: Sky?,gloom: Float): Scene {
+    val night = if (soft) 1f else day.night
+    val dim = day.blend { if (it == Phase.EVENING) Color(.52f,.40f,.48f) else Color(.28f,.42f,.56f) }
+    fun quiet(c: Color,n: Color) = if (!soft || day.night == 1f) c else
+        lerp(c,lerp(Color(c.red*dim.red,c.green*dim.green,c.blue*dim.blue),n,.14f),1f-day.night)
+    fun row(pick: (Phase) -> List<Color>) = pick(Phase.NIGHT).mapIndexed { i,n -> quiet(day.blend { pick(it)[i] },n) }
+    var air = row { it.sky }
+    var hill = row { it.hill }
+    // Greener water while a charger is connected. Less in the evening: green on orange turns grey.
+    val green = .4f-.3f*((if (day.from == Phase.EVENING) 1f-day.mix else 0f)+(if (day.to == Phase.EVENING) day.mix else 0f))
+    var water = row { it.water }.mapIndexed { i,c ->
+        if (plugged) lerp(c,lerp(listOf(Color(0xFFD9F3EC),Color(0xFF6FD0C4),Color(0xFF2A9DA5))[i],listOf(Color(0xFF5FC7BC),Color(0xFF2A7F93),Color(0xFF123F5C))[i],night),green) else c }
+    val tint = day.blend { it.tint }
+    var sand = colors(0xFFF9F0DB,0xFFF2E4C8,0xFFE9D5B3,0xFFDDC4A0,0xFFCDB18F).zip(colors(0xFF4F5370,0xFF464A66,0xFF3D415C,0xFF343852,0xFF2B2F47)) { d,n ->
+        lerp(Color(d.red*tint.red,d.green*tint.green,d.blue*tint.blue),n,night*.92f) }
+    val grey = colors(0xFFBFC9D6,0xFFD3DAE2,0xFFE2E6EA,0xFFAEB9C4,0xFF8E9BA9,0xFF6F7E8E,0xFF44546A)
+        .zip(colors(0xFF1A212D,0xFF2E3846,0xFF566271,0xFF3D4856,0xFF333D4A,0xFF29323E,0xFF18202B)) { d,n -> lerp(d,n,night) }
     if (gloom > 0f) {
         air = air.mapIndexed { i,c -> lerp(c,grey[i],gloom) }
         hill = hill.mapIndexed { i,c -> lerp(c,grey[i+3],gloom) }
@@ -172,6 +169,7 @@ private fun palette(dark: Boolean,plugged: Boolean,sky: Sky?,gloom: Float): Scen
         sand = sand.mapIndexed { i,c -> lerp(c,grey[listOf(2,2,3,3,4)[i]],gloom*.45f) }
     }
     if (sky != Sky.SNOW) return Scene(air,hill,water,sand,hill[3])
+    val dark = night > .5f
     val snow = if (dark) Color(0xFFB4C3DA) else Color.White
     val ground = lerp(hill[3],snow,if (dark) .35f else .6f)
     return Scene(air,hill.mapIndexed { i,c -> if (i == 3) c else lerp(c,snow,if (dark) .42f-.08f*i else .72f-.12f*i) },
@@ -181,7 +179,7 @@ private fun palette(dark: Boolean,plugged: Boolean,sky: Sky?,gloom: Float): Scen
 private inline fun DrawScope.board(crossinline draw: DrawScope.() -> Unit) =
     scale(size.width/LAKE_W,size.height/LAKE_H,Offset.Zero) { draw() }
 // For things that must keep their shape on a wide screen. Placed on the artboard, scaled evenly.
-private inline fun DrawScope.upright(x: Float,y: Float,k: Float = 1f,crossinline draw: DrawScope.() -> Unit) {
+internal inline fun DrawScope.upright(x: Float,y: Float,k: Float = 1f,crossinline draw: DrawScope.() -> Unit) {
     val sx = size.width/LAKE_W
     val sy = size.height/LAKE_H
     val u = minOf(sx,sy)*k
@@ -192,14 +190,16 @@ private inline fun DrawScope.upright(x: Float,y: Float,k: Float = 1f,crossinline
 // flow is how strongly the waterfall runs, 0 when nothing goes into the battery.
 // calm: the picture follows a finger and shows the past, so nothing else moves.
 @Composable
-fun Horizon(fraction: Float,plugged: Boolean,modifier: Modifier,weather: Weather? = null,flow: Float = 0f,calm: Boolean = false) {
+internal fun Horizon(fraction: Float,plugged: Boolean,modifier: Modifier,weather: Weather? = null,flow: Float = 0f,calm: Boolean = false,hour: Daylight? = null,look: Landscape = Landscape.LAKE) {
     val art = remember { RidgeArt() }
-    val dark = MaterialTheme.colorScheme.background.luminance() < .3f
+    val soft = MaterialTheme.colorScheme.background.luminance() < .3f
+    val day = hour ?: Daylight.of(if (soft) Phase.NIGHT else Phase.AFTERNOON)
+    val dark = soft || day.dark
     val level by animateFloatAsState(fraction.coerceIn(0f,1f),tween(if (calm) 140 else 900),label = "lake")
     val stream by animateFloatAsState(flow.coerceIn(0f,1f),tween(1200),label = "stream")
     val sky = weather?.sky
     val strength = weather?.strength ?: 0
-    val time = skyTime(!calm && (sky != null || flow > 0f))
+    val time = skyTime(!calm && (sky != null || flow > 0f || day.stars > 0f))
     val gloom = when (sky) {
         null, Sky.CLEAR -> 0f
         Sky.PARTLY -> .08f
@@ -209,7 +209,7 @@ fun Horizon(fraction: Float,plugged: Boolean,modifier: Modifier,weather: Weather
         Sky.RAIN -> .6f + strength*.08f
         Sky.THUNDER -> .8f
     }
-    val scene = remember(dark,plugged,sky,gloom) { palette(dark,plugged,sky,gloom) }
+    val scene = remember(day,soft,plugged,sky,gloom) { palette(day,soft,plugged,sky,gloom) }
     val ink = scene.hill[3]
     val open = sky == null || sky == Sky.CLEAR || sky == Sky.PARTLY
     // How much of the sun or moon is still seen.
@@ -219,34 +219,53 @@ fun Horizon(fraction: Float,plugged: Boolean,modifier: Modifier,weather: Weather
         sky == Sky.SNOW || sky == Sky.CLOUDY -> .25f
         else -> 0f
     }
-    val light = if (dark) Color(0xFFE3F7FF) else Color(0xFFFFFADE)
+    val stars = if (open) day.stars else 0f
+    // The sun rises behind the far hills, stands highest at noon and goes down further right. It is
+    // orange while low. The moon takes the same way at night.
+    val up = day.sun in -.12f..1.12f
+    val way = if (up) day.sun else day.moon
+    val height = sin(PI.toFloat()*way.coerceIn(0f,1f))
+    val sunk = maxOf(-way,way-1f,0f)
+    // The weather is written in the top corner, so the sun and the moon then stay below it.
+    val lift by animateFloatAsState(if (sky != null) .55f else 1f,tween(900),label = "lift")
+    val orb = Offset(if (up) 246f+76f*way.coerceIn(0f,1f) else 262f+64f*way.coerceIn(0f,1f),104f-(if (up) 62f else 58f)*lift*height.pow(.8f)+650f*sunk)
+    val light = if (up) lerp(Color(0xFFFF7D45),Color(0xFFFFFADE),(height*1.7f).coerceAtMost(1f)).let { if (soft) lerp(it,Color(0xFFE8D9B8),.35f) else it }
+        else Color(0xFFE3F7FF)
+    // Without the disc, its glow still marks the place for a while.
+    val seen = if (up) (1f-sunk*7f).coerceIn(0f,1f) else day.stars
     val size = lakeSize(level)
     val lake = remember(size) { shoreline(size) }
     val layer = Modifier.fillMaxSize().graphicsLayer {}
     Box(modifier.clipToBounds()) {
         Canvas(layer) {
             drawRect(Brush.verticalGradient(scene.sky,endY = this.size.height*.66f))
-            if (dark && open) art.stars.forEachIndexed { i,p ->
-                upright(p.x,p.y) { drawCircle(Color.White.copy(alpha = .32f+(i%4)*.13f),.4f+i%3*.24f,Offset.Zero) }
+            if (stars > 0f) art.stars.forEachIndexed { i,p ->
+                upright(p.x,p.y) { drawCircle(Color.White.copy(alpha = (.38f+(i%4)*.15f)*stars),.5f+i%3*.28f,Offset.Zero) }
             }
-            if (shine > 0f) upright(306f,112f-46f*level) {
-                drawCircle(Brush.radialGradient(listOf(light.copy(alpha = (if(dark) .30f else .72f)*shine),
-                    light.copy(alpha = 0f)),Offset.Zero,74f),74f,Offset.Zero)
-                drawCircle(light.copy(alpha=.13f*shine),31f,Offset.Zero)
-                drawCircle(light.copy(alpha=shine),23f,Offset.Zero)
-                if (dark) for ((x,y,r) in listOf(Triple(-8f,8f,3.7f),Triple(3f,13f,2.1f),Triple(7f,-7f,2.8f)))
-                    drawCircle(Color(0xFFCCDBF4).copy(alpha=shine),r,Offset(x,y))
+            if (shine > 0f) upright(orb.x,orb.y.coerceAtMost(112f)) {
+                val wide = if (up) 74f+30f*(1f-height) else 62f
+                drawCircle(Brush.radialGradient(listOf(light.copy(alpha = (if (!up) .30f else if (soft) .42f else .66f)*shine*seen),
+                    light.copy(alpha = 0f)),Offset.Zero,wide),wide,Offset.Zero)
+            }
+            if (shine > 0f && orb.y < 140f) upright(orb.x,orb.y) {
+                val a = if (up) shine else shine*seen
+                val r = if (up) 23f else 18f
+                drawCircle(light.copy(alpha=.13f*a),r*1.35f,Offset.Zero)
+                drawCircle(light.copy(alpha=a),r,Offset.Zero)
+                if (!up) scale(.78f,.78f,Offset.Zero) { for ((x,y,r) in listOf(Triple(-8f,8f,3.7f),Triple(3f,13f,2.1f),Triple(7f,-7f,2.8f)))
+                    drawCircle(Color(0xFFCCDBF4).copy(alpha=a),r,Offset(x,y)) }
             }
             if (!dark && sky == null) birds(art,ink,0f)
         }
-        if (sky != null) Canvas(layer) {
+        if (sky != null || stars > 0f) Canvas(layer) {
             val t = time.floatValue
-            if (sky == Sky.CLEAR) {
+            if (stars > 0f) art.stars.forEachIndexed { i,p ->
+                if (i%3 == 0) upright(p.x,p.y) { drawCircle(Color.White.copy(alpha=.8f*stars*(.5f+.5f*sin(t*1.3f+i))),1.3f,Offset.Zero) }
+            }
+            if (sky == null) return@Canvas
+            if (sky == Sky.CLEAR && orb.y < 112f) {
                 val beat = .5f + .5f*sin(t*.9f)
-                upright(306f,112f-46f*level) { drawCircle(light.copy(alpha=(if (dark) .05f else .16f)+.08f*beat),23f*(1.5f+.35f*beat),Offset.Zero) }
-                if (dark) art.stars.forEachIndexed { i,p ->
-                    if (i%3 == 0) upright(p.x,p.y) { drawCircle(Color.White.copy(alpha=.75f*(.5f+.5f*sin(t*1.3f+i))),1.25f,Offset.Zero) }
-                }
+                upright(orb.x,orb.y) { drawCircle(light.copy(alpha=((if (dark) .05f else .16f)+.08f*beat)*seen),(if (up) 23f else 18f)*(1.5f+.35f*beat),Offset.Zero) }
             }
             if (open && !dark) birds(art,ink,t)
             val count = when (sky) { Sky.CLEAR -> 0; Sky.PARTLY -> 3; Sky.FOG -> 2; else -> 6 }
@@ -271,14 +290,17 @@ fun Horizon(fraction: Float,plugged: Boolean,modifier: Modifier,weather: Weather
                 drawPath(art.back,scene.hill[0])
                 drawPath(art.middle,scene.hill[1])
                 drawPath(art.rock,scene.hill[2])
-                // Behind the words. The banks below are drawn over its lower edge.
+                // Behind the words. The banks or the sea below are drawn over its lower edge.
                 val veil = if (dark) Color(0xFF191D3D) else Color(0xFFFAF9FF)
                 drawRect(Brush.horizontalGradient(listOf(veil.copy(alpha=.63f),veil.copy(alpha=0f)),endX=242f),size=Size(LAKE_W,170f))
-                drawPath(art.ground,scene.sand[0])
-                drawPath(art.shore,scene.ground)
+                if (look == Landscape.TIDE) shoreScene(art,scene,level,stream,dark,ink,light,orb.x,if (open) seen else 0f)
+                else {
+                    drawPath(art.ground,scene.sand[0])
+                    drawPath(art.shore,scene.ground)
+                }
             }
             art.trees.forEach { (x,y,h) -> upright(x,y+3,h) { drawPath(art.pine,ink) } }
-            board {
+            if (look == Landscape.LAKE) board {
                 art.rings.forEachIndexed { i,(share,path) -> if (share > level) drawPath(path,scene.sand[i+1]) }
                 for ((x,y,r,v) in art.pebbles) {
                     val c = if (v < .5f) lerp(scene.sand[0],Color.White,if (dark) .16f else .7f) else lerp(scene.sand[4],ink,.22f)
@@ -302,16 +324,30 @@ fun Horizon(fraction: Float,plugged: Boolean,modifier: Modifier,weather: Weather
                 drawPath(lake,Brush.verticalGradient(scene.water,area.top,area.bottom))
                 clipPath(lake) {
                     for ((x,y,w) in art.glints) drawLine(Color.White.copy(alpha=if (dark) .22f else .5f),Offset(x,y),Offset(x+w,y),1.3f,StrokeCap.Round)
-                    if (open) listOf(Triple(40f,186f,.95f),Triple(28f,193f,.85f),Triple(46f,201f,.75f),Triple(24f,210f,.65f),Triple(34f,221f,.5f))
+                    if (open && seen > 0f) listOf(Triple(40f,186f,.95f),Triple(28f,193f,.85f),Triple(46f,201f,.75f),Triple(24f,210f,.65f),Triple(34f,221f,.5f))
                         .forEachIndexed { i,(w,y,a) ->
-                            val x = 306f-w/2+listOf(0,5,-6,4,-3)[i]
-                            drawLine(light.copy(alpha=a),Offset(x,y),Offset(x+w,y),2f,StrokeCap.Round)
+                            val x = orb.x-w/2+listOf(0,5,-6,4,-3)[i]
+                            drawLine(light.copy(alpha=a*seen),Offset(x,y),Offset(x+w,y),2f,StrokeCap.Round)
                         }
                 }
             }
         }
         // Everything that moves on the water.
-        Canvas(layer) {
+        if (look == Landscape.TIDE) Canvas(layer) {
+            val t = time.floatValue
+            if (stream > 0f) board { rollers(art,scene,level,stream,dark,t) }
+            if (sky == Sky.RAIN || sky == Sky.THUNDER) for (i in 0 until 5+strength*2) {
+                val age = wrap(t*.8f+i*.37f,1f)
+                val a = i*2.4f+floor(t*.8f+i*.37f)
+                val x = 150f+140f*cos(a)
+                // Between the shadow of the wooded shore and the edge of the sea.
+                val y = 183f+(tideLine(x,level)-191f)*(.5f+.5f*sin(a*1.7f))
+                if (y > 183f) upright(x,y) {
+                    drawOval(Color.White.copy(alpha=.8f*(1f-age)),Offset(-2f-7f*age,-.6f-2.1f*age),Size(4f+14f*age,1.2f+4.2f*age),style=Stroke(1.1f))
+                }
+            }
+            anchored(art,scene,level,stream,dark,ink,t)
+        } else Canvas(layer) {
             val t = time.floatValue
             if (sky == Sky.RAIN || sky == Sky.THUNDER) for (i in 0 until 5+strength*2) {
                 val age = wrap(t*.8f+i*.37f,1f)

@@ -253,6 +253,7 @@ class UpdateDesk(private val app: VoltApp, private val scope: CoroutineScope) {
                 file.inputStream().use { it.copyTo(out) }
                 s.fsync(out)
             }
+            app.watchUpdate()
             // The system fills in its answer, so this one has to be changeable. It names its receiver.
             s.commit(PendingIntent.getBroadcast(app,3,Intent(app,InstallReceiver::class.java),
                 PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT).intentSender)
@@ -268,9 +269,11 @@ class InstallReceiver : BroadcastReceiver() {
                 val question = requireNotNull(IntentCompat.getParcelableExtra(intent,Intent.EXTRA_INTENT,Intent::class.java))
                 context.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }.onFailure { app.updates.failed() }
-            PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> {} // Aborted: the user said no.
+            PackageInstaller.STATUS_SUCCESS -> {}
+            PackageInstaller.STATUS_FAILURE_ABORTED -> app.stopWatching() // The user said no.
             else -> {
                 Log.w("Voltrise","install " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+                app.stopWatching()
                 app.updates.failed()
             }
         }

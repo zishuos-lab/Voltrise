@@ -198,4 +198,32 @@ class NewVersionTest {
             assertEquals(R.string.update_not_installed,desk.state.value.trouble)
         }
     }
+    // The system's message after an update can get lost, a job then starts the recorder.
+    @Test fun aJobLooksAfterTheRecorderDuringAnUpdate() = ui.runOnIdle {
+        val jobs = app.getSystemService(android.app.job.JobScheduler::class.java)!!
+        fun waiting() = jobs.getPendingJob(AFTER_JOB)
+        fun fire(tries: Int, from: Long) {
+            jobs.cancel(AFTER_JOB)
+            app.look(AFTER_JOB,android.os.PersistableBundle().apply { putInt("tries",tries); putLong("from",from) })
+        }
+        val own = app.packageManager.getPackageInfo(app.packageName,0).longVersionCode
+        app.enabled = false
+        app.watchUpdate()
+        assertNull("switched off stays off",waiting())
+        app.enabled = true
+        app.watchUpdate()
+        assertTrue(waiting()!!.isPersisted)
+        assertEquals(own,waiting()!!.extras.getLong("from"))
+        InstallReceiver().onReceive(app,Intent().putExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE_ABORTED))
+        assertNull("the user said no",waiting())
+        // Still the old version: look again later, but not for ever.
+        fire(3,own); assertEquals(2,waiting()!!.extras.getInt("tries"))
+        fire(1,own); assertNull(waiting())
+        // The new version runs: start the recorder and stop looking.
+        app.running.value = false; app.recorderStart.clear()
+        while (shadowOf(app).nextStartedService != null) Unit
+        fire(3,own-1)
+        assertEquals(CollectorService::class.java.name,shadowOf(app).nextStartedService.component!!.className)
+        assertNull(waiting())
+    }
 }

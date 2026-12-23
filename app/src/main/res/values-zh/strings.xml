@@ -184,6 +184,12 @@
     <string name="charge_names">充电名称</string>
     <string name="sky_title">天气风景</string>
     <string name="backup_title">备份和恢复</string>
+    <string name="theme_title">首页主题</string>
+    <string name="theme_lake">湖面</string>
+    <string name="theme_tide">潮汐</string>
+    <string name="theme_lake_note">电量越多，湖水越满。充电时有瀑布流进来。</string>
+    <string name="theme_tide_note">充电涨潮，用电退潮。快没电时，小船会搁浅。</string>
+    <string name="theme_note">点一下就换。天气和时间变化，两种都有。</string>
     <string name="language_title">语言 / Language</string>
     <string name="open_by_hand">请在系统设置中手动打开</string>
     <string name="back">返回</string>
@@ -492,7 +498,7 @@
     <string name="update_page_note">在浏览器里查看更新内容，或手动下载</string>
     <string name="guide_title">使用说明</string>
     <string name="guide_level">首页怎么看</string>
-    <string name="guide_level_text">大大的数字是剩余电量。湖水越满，电就越多。\n\n数字下面写着大约还能用多久。点一下风景图，可以看得更详细。</string>
+    <string name="guide_level_text">大大的数字是剩余电量。画面里的水越多，电就越多。\n\n数字下面写着大约还能用多久。点一下风景图，可以看得更详细。</string>
     <string name="guide_charging">充电时怎么看</string>
     <string name="guide_charging_text">闪电越多，充得越快。\n\n锁屏时也能看到电量，还有大约多久充满。拔掉充电器，它就会自己消失。</string>
     <string name="guide_review">看以前的电量</string>

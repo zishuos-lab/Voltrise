@@ -184,6 +184,12 @@
     <string name="charge_names">أسماء الشحن</string>
     <string name="sky_title">منظر الطقس</string>
     <string name="backup_title">النسخ الاحتياطي والاستعادة</string>
+    <string name="theme_title">مظهر الصفحة الرئيسية</string>
+    <string name="theme_lake">البحيرة</string>
+    <string name="theme_tide">المد والجزر</string>
+    <string name="theme_lake_note">كلما زاد الشحن امتلأت البحيرة. وأثناء الشحن يصب فيها شلال.</string>
+    <string name="theme_tide_note">يأتي المد أثناء الشحن، ويأتي الجزر مع الاستخدام. وعندما يقل الشحن يجنح القارب على الرمل.</string>
+    <string name="theme_note">اضغط على أحدهما لاستخدامه. يظهر الطقس ووقت اليوم في كليهما.</string>
     <string name="language_title">اللغة / Language</string>
     <string name="open_by_hand">افتحه يدوياً من إعدادات النظام</string>
     <string name="back">رجوع</string>
@@ -492,7 +498,7 @@
     <string name="update_page_note">لمعرفة الجديد أو التنزيل يدويًا في المتصفح</string>
     <string name="guide_title">طريقة الاستخدام</string>
     <string name="guide_level">قراءة الشاشة الرئيسية</string>
-    <string name="guide_level_text">الرقم الكبير هو الشحن المتبقي. كلما امتلأت البحيرة زاد الشحن.\n\nتحته المدة التقريبية التي ستدومها البطارية. اضغط على الصورة لمزيد من التفاصيل.</string>
+    <string name="guide_level_text">الرقم الكبير هو الشحن المتبقي. كلما زاد الماء في الصورة زاد الشحن.\n\nتحته المدة التقريبية التي ستدومها البطارية. اضغط على الصورة لمزيد من التفاصيل.</string>
     <string name="guide_charging">أثناء الشحن</string>
     <string name="guide_charging_text">كلما زاد عدد البروق كان الشحن أسرع.\n\nتعرض شاشة القفل أيضًا مستوى الشحن والوقت التقريبي حتى الامتلاء. ويختفي ذلك عند فصل الشاحن.</string>
     <string name="guide_review">الرجوع إلى ما سبق</string>

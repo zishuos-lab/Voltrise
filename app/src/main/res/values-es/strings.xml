@@ -184,6 +184,12 @@
     <string name="charge_names">Nombres de carga</string>
     <string name="sky_title">Paisaje del tiempo</string>
     <string name="backup_title">Copia de seguridad</string>
+    <string name="theme_title">Tema de inicio</string>
+    <string name="theme_lake">Lago</string>
+    <string name="theme_tide">Marea</string>
+    <string name="theme_lake_note">Cuanta más carga, más lleno está el lago. Al cargar cae una cascada.</string>
+    <string name="theme_tide_note">Al cargar sube la marea y al usar la batería baja. Con poca carga, el barco queda varado.</string>
+    <string name="theme_note">Toca uno para usarlo. El tiempo y la hora del día se ven en los dos.</string>
     <string name="language_title">Idioma / Language</string>
     <string name="open_by_hand">Ábrelo manualmente en los ajustes del sistema</string>
     <string name="back">Atrás</string>
@@ -492,7 +498,7 @@
     <string name="update_page_note">Ver las novedades o descargarla a mano en el navegador</string>
     <string name="guide_title">Cómo se usa</string>
     <string name="guide_level">La pantalla principal</string>
-    <string name="guide_level_text">El número grande es la carga que queda. Cuanto más lleno está el lago, más carga hay.\n\nDebajo se indica cuánto durará más o menos. Toca la imagen para ver más detalles.</string>
+    <string name="guide_level_text">El número grande es la carga que queda. Cuanta más agua hay en la imagen, más carga queda.\n\nDebajo se indica cuánto durará más o menos. Toca la imagen para ver más detalles.</string>
     <string name="guide_charging">Durante la carga</string>
     <string name="guide_charging_text">Cuantos más rayos, más rápido carga.\n\nLa pantalla de bloqueo también muestra el nivel y cuánto falta más o menos para terminar. Desaparece al desconectar el cargador.</string>
     <string name="guide_review">Ver lo anterior</string>

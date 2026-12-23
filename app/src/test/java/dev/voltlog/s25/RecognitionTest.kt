@@ -22,6 +22,38 @@ class RecognitionTest {
         assertNull(normalizeCounter(-50,1))
     }
 
+    // A computer port barely covers the phone's own use, so the current keeps passing zero.
+    @Test fun currentAroundZeroKeepsThePower() {
+        val known = Calibration(Scale.MICRO,3,3,true,Polarity.POS,unit=CounterUnit.MICRO,moving=true,grain=4900,voltage=VoltageUnit.MV)
+        val small = ReadingRecognizer(known)
+        fun at(i: Int, ua: Int) = small.update(Reading(i*10_000L,94,ua,4_610_900,4200.0,true,false,5000)).ma
+        assertEquals(392.968,at(0,392_968)!!,.001)
+        at(1,156)
+        assertEquals(405.468,at(2,405_468)!!,.001)
+        at(3,-312)
+        assertEquals(-263.281,at(4,-263_281)!!,.001)
+        // A real change of the unit stays under suspicion: these are milliamps now.
+        for (i in 5..8) assertNull(at(i,300))
+
+        for (seed in 0 until 60) {
+            val random = kotlin.random.Random(seed)
+            val reader = ReadingRecognizer(known)
+            var held = 0
+            var charge = 4_610_900.0
+            var seen = 0
+            var asked = 0
+            for (s in 0 until 3600) {
+                if (s % 10 == 0) held = (random.nextDouble(-600.0,700.0) * 1000).toInt().let { if (random.nextInt(6) == 0) it / 900 else it }
+                charge += held / 3600.0
+                val r = reader.update(Reading(s*1000L,94,held,(charge/4900).toLong()*4900,4200.0,true,false,5000))
+                if (kotlin.math.abs(held) < 20_000) continue
+                asked++
+                r.ma?.let { seen++; assertEquals(held/1000.0,it,.001) }
+            }
+            assertTrue("seed $seed: $seen of $asked",seen == asked)
+        }
+    }
+
     @Test fun usbDrainWithoutEverUnplugging() {
         val reader = ReadingRecognizer()
         // Three supplied raw pairs. Intervals and 4 V are simulated, not device logs.

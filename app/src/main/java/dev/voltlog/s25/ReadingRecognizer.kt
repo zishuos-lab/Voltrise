@@ -146,6 +146,9 @@ class ReadingRecognizer(initial: Calibration = Calibration()) {
     private val meterChecks = Checks()
     private val percentChecks = Checks()
     private var suspect = false
+    // The doubt comes only from a jump in size. A weak charger makes such jumps too, because
+    // the current passes zero. A size that only fits the known unit then settles it.
+    private var jumped = false
     private var tinyMicro = false
     private var pluggedChecked = false
     private var pendingCounter = CounterUnit.UNKNOWN
@@ -300,7 +303,10 @@ class ReadingRecognizer(initial: Calibration = Calibration()) {
         val repeats = checks.add(proposal)
         // One odd interval is noise. Hide the value only when the same contradiction repeats.
         if (repeats >= 2 && state.established && (scale != state.inferred ||
-                direction != state.direction(Polarity.AUTO) || factor != state.factor)) suspect = true
+                direction != state.direction(Polarity.AUTO) || factor != state.factor)) {
+            suspect = true
+            jumped = false
+        }
         state = state.copy(checks=state.checks+1)
         val contradictsBoth = state.both && direction != state.direction(Polarity.AUTO)
         val changesFactor = state.established && factor != state.factor
@@ -406,6 +412,7 @@ class ReadingRecognizer(initial: Calibration = Calibration()) {
         if (reset) resetWindows(now)
         if (gap || prev.plugged != now.plugged) pluggedChecked = false
         if (shift) {
+            if (!suspect) jumped = true
             suspect = true
             tinyMicro = false
         }
@@ -414,7 +421,11 @@ class ReadingRecognizer(initial: Calibration = Calibration()) {
         val q = counter(now)
         if (raw != null) {
             // Units cannot change while running without a jump, so one clear reading covers small ones.
-            if (abs(raw) >= 20000) tinyMicro = true
+            if (abs(raw) >= 20000) {
+                tinyMicro = true
+                if (jumped && state.inferred == Scale.MICRO) suspect = false
+                jumped = false
+            }
             if (abs(raw) >= 20000 && state.inferred != Scale.MICRO) {
                 state = state.copy(inferred=Scale.MICRO,counterChecked=false)
                 if (state.both) suspect = true
@@ -423,7 +434,10 @@ class ReadingRecognizer(initial: Calibration = Calibration()) {
             }
             if (!now.plugged && dt >= 1000) {
                 val vote = if (raw < 0) 1 else -1
-                if (state.out * vote < 0) suspect = true
+                if (state.out * vote < 0) {
+                    suspect = true
+                    jumped = false
+                }
                 state = state.copy(out=(state.out + vote).coerceIn(-8,8))
             }
         }

@@ -1,0 +1,57 @@
+<!-- Made by tools/open-1.13.0.py. The launcher icon filling up while the app starts: the water rises, then the
+     bolt lights up. The frame in the colour of the page cuts the water to a round lake with a smooth edge. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:name="all" android:width="288dp" android:height="288dp" android:viewportWidth="144" android:viewportHeight="144">
+            <group android:translateX="18" android:translateY="18">
+                <path android:pathData="M20,20 H88 V88 H20 Z" android:fillColor="@color/lake_empty"/>
+                <group android:name="light"><path android:name="lightWave" android:pathData="M-126,16 C-114,11 -102,11 -90,16 C-78,21 -66,21 -54,16 C-42,11 -30,11 -18,16 C-6,21 6,21 18,16 C30,11 42,11 54,16 C66,21 78,21 90,16 C102,11 114,11 126,16 C138,21 150,21 162,16 C174,11 186,11 198,16 C210,21 222,21 234,16 C246,11 258,11 270,16 V200 H-126 Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="64" android:startY="24" android:endX="46" android:endY="62" android:startColor="#FF6BE0AE" android:endColor="#FF38C7A8"/></aapt:attr></path></group>
+                <group android:name="deep"><path android:name="deepWave" android:pathData="M-126,54 C-114,46.5 -102,46.5 -90,54 C-78,61.5 -66,61.5 -54,54 C-42,46.5 -30,46.5 -18,54 C-6,61.5 6,61.5 18,54 C30,46.5 42,46.5 54,54 C66,61.5 78,61.5 90,54 C102,46.5 114,46.5 126,54 C138,61.5 150,61.5 162,54 C174,46.5 186,46.5 198,54 C210,61.5 222,61.5 234,54 C246,46.5 258,46.5 270,54 V200 H-126 Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="62" android:startY="50" android:endX="46" android:endY="84" android:startColor="#FF1FAFB6" android:endColor="#FF0E86A8"/></aapt:attr></path></group>
+                <path android:fillType="evenOdd" android:fillColor="@color/canvas" android:pathData="M-20,-20 H128 V128 H-20 Z M54,24.5 A29.5,29.5 0 1 1 54,83.5 A29.5,29.5 0 1 1 54,24.5 Z"/>
+                <group android:name="bolt" android:pivotX="54" android:pivotY="54"><path android:name="boltShape" android:fillColor="#FFFFFFFF" android:pathData="M59.767,35.121 A1.5,1.5 0 0 0 57.066,33.993 L41.886,55.443 A1.5,1.5 0 0 0 43.110,57.810 L50.892,57.810 L48.233,72.879 A1.5,1.5 0 0 0 50.934,74.007 L66.114,52.557 A1.5,1.5 0 0 0 64.890,50.190 L57.108,50.190 Z"/></group>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="light">
+        <aapt:attr name="android:animation"><set>
+            <objectAnimator android:propertyName="translateY" android:valueFrom="76" android:valueTo="0" android:valueType="floatType"
+                android:startOffset="0" android:duration="520" android:interpolator="@android:interpolator/decelerate_cubic"/>
+            <objectAnimator android:propertyName="translateX" android:valueFrom="-54" android:valueTo="0" android:valueType="floatType"
+                android:startOffset="0" android:duration="520" android:interpolator="@android:interpolator/decelerate_cubic"/>
+        </set></aapt:attr>
+    </target>
+    <target android:name="lightWave">
+        <aapt:attr name="android:animation"><set>
+            <objectAnimator android:propertyName="pathData" android:valueFrom="M-126,16 C-114,8 -102,8 -90,16 C-78,24 -66,24 -54,16 C-42,8 -30,8 -18,16 C-6,24 6,24 18,16 C30,8 42,8 54,16 C66,24 78,24 90,16 C102,8 114,8 126,16 C138,24 150,24 162,16 C174,8 186,8 198,16 C210,24 222,24 234,16 C246,8 258,8 270,16 V200 H-126 Z" android:valueTo="M-126,16 C-114,11 -102,11 -90,16 C-78,21 -66,21 -54,16 C-42,11 -30,11 -18,16 C-6,21 6,21 18,16 C30,11 42,11 54,16 C66,21 78,21 90,16 C102,11 114,11 126,16 C138,21 150,21 162,16 C174,11 186,11 198,16 C210,21 222,21 234,16 C246,11 258,11 270,16 V200 H-126 Z" android:valueType="pathType"
+                android:startOffset="230" android:duration="400" android:interpolator="@android:interpolator/fast_out_slow_in"/>
+        </set></aapt:attr>
+    </target>
+    <target android:name="deep">
+        <aapt:attr name="android:animation"><set>
+            <objectAnimator android:propertyName="translateY" android:valueFrom="42" android:valueTo="0" android:valueType="floatType"
+                android:startOffset="80" android:duration="540" android:interpolator="@android:interpolator/decelerate_cubic"/>
+            <objectAnimator android:propertyName="translateX" android:valueFrom="72" android:valueTo="0" android:valueType="floatType"
+                android:startOffset="80" android:duration="540" android:interpolator="@android:interpolator/decelerate_cubic"/>
+        </set></aapt:attr>
+    </target>
+    <target android:name="deepWave">
+        <aapt:attr name="android:animation"><set>
+            <objectAnimator android:propertyName="pathData" android:valueFrom="M-126,54 C-114,43.5 -102,43.5 -90,54 C-78,64.5 -66,64.5 -54,54 C-42,43.5 -30,43.5 -18,54 C-6,64.5 6,64.5 18,54 C30,43.5 42,43.5 54,54 C66,64.5 78,64.5 90,54 C102,43.5 114,43.5 126,54 C138,64.5 150,64.5 162,54 C174,43.5 186,43.5 198,54 C210,64.5 222,64.5 234,54 C246,43.5 258,43.5 270,54 V200 H-126 Z" android:valueTo="M-126,54 C-114,46.5 -102,46.5 -90,54 C-78,61.5 -66,61.5 -54,54 C-42,46.5 -30,46.5 -18,54 C-6,61.5 6,61.5 18,54 C30,46.5 42,46.5 54,54 C66,61.5 78,61.5 90,54 C102,46.5 114,46.5 126,54 C138,61.5 150,61.5 162,54 C174,46.5 186,46.5 198,54 C210,61.5 222,61.5 234,54 C246,46.5 258,46.5 270,54 V200 H-126 Z" android:valueType="pathType"
+                android:startOffset="230" android:duration="400" android:interpolator="@android:interpolator/fast_out_slow_in"/>
+        </set></aapt:attr>
+    </target>
+    <target android:name="bolt">
+        <aapt:attr name="android:animation"><set>
+            <objectAnimator android:propertyName="scaleX" android:valueFrom="0.7" android:valueTo="1" android:valueType="floatType"
+                android:startOffset="440" android:duration="210" android:interpolator="@android:interpolator/overshoot"/>
+            <objectAnimator android:propertyName="scaleY" android:valueFrom="0.7" android:valueTo="1" android:valueType="floatType"
+                android:startOffset="440" android:duration="210" android:interpolator="@android:interpolator/overshoot"/>
+        </set></aapt:attr>
+    </target>
+    <target android:name="boltShape">
+        <aapt:attr name="android:animation"><set>
+            <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType"
+                android:startOffset="440" android:duration="100" android:interpolator="@android:interpolator/linear"/>
+        </set></aapt:attr>
+    </target>
+</animated-vector>

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-A battery monitor for Android with no ads, no account and no payments. The home page is a lake: it grows and shrinks with the battery, and a waterfall fills it while the phone is charging.
+A battery monitor for Android with no ads, no account and no payments. The home page is a lake: it grows and shrinks with the battery, and a waterfall fills it while the phone is charging. If you prefer the sea, choose the tide instead.
 
 ![The home page in English, Chinese, Russian, Spanish and Arabic](docs/languages.png)
 
@@ -23,13 +23,14 @@ Get the APK from [Releases](../../releases/latest) and open it on your phone. An
 - **On the lock screen while charging.** Level, power and time left. More bolts mean faster charging. It goes away when you unplug.
 - **Updates in the app.** One notification for each new version. Nothing is downloaded or installed until you say so.
 - **A guide in large type**, behind the light bulb on the home page.
+- **Two pictures to choose from.** A lake, or a beach where the tide rises with the battery. The sky follows the time of day where you are, from dawn to deep night.
 - **Weather in the picture** (optional). Rain outside means rain on the lake.
 - **Five languages.** English, Simplified Chinese, Russian, Spanish and Arabic. The app follows the phone's language, or you can pick one in its settings.
 - **Backup.** Export all records to a file and import them on another phone.
 
 The pictures below show the Chinese interface.
 
-![Home page: full, charging and low battery](docs/home.png)
+![Home page at 90%, charging and at 12%: the lake above, the tide below](docs/home.png)
 
 ![Looking back, and the parts of one charge](docs/look-back.png)
 

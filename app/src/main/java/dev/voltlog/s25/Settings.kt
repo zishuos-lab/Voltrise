@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,8 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,6 +47,7 @@ fun Preferences(host: BatteryActivity) {
     val running by app.monitoring.collectAsStateWithLifecycle()
     val c by app.config.collectAsStateWithLifecycle()
     val sky by app.sky.state.collectAsStateWithLifecycle()
+    val look by app.landscape.collectAsStateWithLifecycle()
     val update by app.updates.state.collectAsStateWithLifecycle()
     Page {
         DeviceCard { host.show(Screen.ABOUT) }
@@ -75,6 +79,8 @@ fun Preferences(host: BatteryActivity) {
         Group {
             SettingRow(Symbol.GLOBE,tr(R.string.language_title),Language.current?.own ?: tr(R.string.follow_system)) { host.show(Screen.LANGUAGE) }
             RowDivider()
+            SettingRow(Symbol.THEME,tr(R.string.theme_title),tr(look.title)) { host.show(Screen.THEME) }
+            RowDivider()
             SettingRow(Symbol.SKY,tr(R.string.sky_title),if (!sky.on) tr(R.string.off) else if (sky.widget != null) tr(R.string.sky_follow_phone) else sky.place?.name ?: tr(R.string.sky_here)) { host.show(Screen.SKY) }
             RowDivider()
             SettingRow(Symbol.UPDATE,tr(R.string.update_title),update.release?.let { tr(R.string.update_found,it.version) }) { host.show(Screen.UPDATE) }
@@ -96,7 +102,7 @@ fun About(host: BatteryActivity) {
     Page {
         Sheet {
             AppMark(Modifier.size(64.dp))
-            Title("Voltrise")
+            Logo(height = 34.sp)
             Box(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable {
                 val now = android.os.SystemClock.elapsedRealtime()
                 taps = if (now-last > 2000) 1 else taps+1
@@ -192,6 +198,27 @@ fun Reminders(host: BatteryActivity) {
         }
     }
 }
+// Both pictures, each the way it looks with some of the charge used.
+@Composable
+fun ThemePage(app: VoltApp) {
+    val chosen by app.landscape.collectAsStateWithLifecycle()
+    Page {
+        for (l in Landscape.entries) {
+            val on = l == chosen
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Panel)
+                .border(2.5.dp,if (on) Blue else Color.Transparent,RoundedCornerShape(26.dp))
+                .selectable(selected = on,role = Role.RadioButton) { app.choose(l) }.testTag("theme${l.name}").padding(12.dp)) {
+                Horizon(.6f,false,Modifier.fillMaxWidth().aspectRatio(1.72f).clip(RoundedCornerShape(16.dp)).mirrored(),calm = true,look = l)
+                Row(Modifier.padding(start = 6.dp,end = 4.dp,top = 11.dp),verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr(l.title),Modifier.weight(1f),fontSize = 18.sp,lineHeight = 25.sp,fontWeight = FontWeight.SemiBold)
+                    RadioButton(selected = on,onClick = null)
+                }
+                Box(Modifier.padding(start = 6.dp,end = 6.dp,top = 3.dp,bottom = 4.dp)) { Hint(tr(l.note)) }
+            }
+        }
+        Box(Modifier.padding(horizontal = 19.dp)) { Hint(tr(R.string.theme_note)) }
+    }
+}
 // The launcher icon, cropped to the part a launcher shows.
 @Composable
 fun AppMark(modifier: Modifier) {
@@ -207,7 +234,7 @@ fun Intro(host: BatteryActivity,start: () -> Unit) {
         Column(Modifier.padding(start = 19.dp,end = 19.dp,top = 34.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AppMark(Modifier.size(64.dp))
-            Text("Voltrise",fontSize = 30.sp,fontWeight = FontWeight.Bold,lineHeight = 40.sp)
+            Logo(height = 42.sp)
             Text(tr(R.string.intro),color = Dim,fontSize = 15.sp)
         }
         AccessGuide(host)

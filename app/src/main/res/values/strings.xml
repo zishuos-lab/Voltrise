@@ -184,6 +184,12 @@
     <string name="charge_names">Charging names</string>
     <string name="sky_title">Weather landscape</string>
     <string name="backup_title">Backup and restore</string>
+    <string name="theme_title">Home theme</string>
+    <string name="theme_lake">Lake</string>
+    <string name="theme_tide">Tide</string>
+    <string name="theme_lake_note">The more charge, the fuller the lake. A waterfall runs in while charging.</string>
+    <string name="theme_tide_note">Charging brings the tide in, using the battery lets it go out. The boat runs aground when little is left.</string>
+    <string name="theme_note">Tap one to use it. Weather and time of day are shown in both.</string>
     <string name="language_title">Language</string>
     <string name="open_by_hand">Open it by hand in the system settings</string>
     <string name="back">Back</string>
@@ -492,7 +498,7 @@
     <string name="update_page_note">See what is new or download it by hand in the browser</string>
     <string name="guide_title">How to use</string>
     <string name="guide_level">Reading the home page</string>
-    <string name="guide_level_text">The big number is the charge that is left. The fuller the lake, the more charge there is.\n\nBelow it is about how long the battery will last. Tap the picture for more detail.</string>
+    <string name="guide_level_text">The big number is the charge that is left. The more water in the picture, the more charge there is.\n\nBelow it is about how long the battery will last. Tap the picture for more detail.</string>
     <string name="guide_charging">While charging</string>
     <string name="guide_charging_text">More bolts mean faster charging.\n\nThe lock screen also shows the level and about how long until it is full. It goes away when you unplug the charger.</string>
     <string name="guide_review">Looking back</string>

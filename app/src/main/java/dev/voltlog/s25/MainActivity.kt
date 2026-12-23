@@ -35,17 +35,23 @@ import kotlinx.coroutines.launch
 
 enum class Screen(private val words: Int) {
     BATTERY(R.string.app_name), LIVE(R.string.live_data), HEALTH(R.string.health_and_heat), SETTINGS(R.string.settings), HISTORY(R.string.history), USAGE(R.string.usage_today),
-    DEBUG(R.string.debug_title), LINK(R.string.advanced), REMINDERS(R.string.alerts_title), ACCESS(R.string.background), ABOUT(R.string.about), RECOGNITION(R.string.detection), NAMES(R.string.charge_names), SKY(R.string.sky_title), BACKUP(R.string.backup_title), LANGUAGE(R.string.language_title), UPDATE(R.string.update_title), GUIDE(R.string.guide_title), FEEDBACK(R.string.feedback_title);
+    DEBUG(R.string.debug_title), LINK(R.string.advanced), REMINDERS(R.string.alerts_title), ACCESS(R.string.background), ABOUT(R.string.about), RECOGNITION(R.string.detection), NAMES(R.string.charge_names), SKY(R.string.sky_title), BACKUP(R.string.backup_title), LANGUAGE(R.string.language_title), UPDATE(R.string.update_title), GUIDE(R.string.guide_title), FEEDBACK(R.string.feedback_title), THEME(R.string.theme_title);
     val title get() = tr(words)
 }
 
 // Distinct activities keep the platform's window and predictive back animations.
 // No custom windowAnimationStyle, Activity override or always-on back interceptor.
-class MainActivity : BatteryActivity()
+class MainActivity : BatteryActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        openInLayers(opening)
+        super.onCreate(savedInstanceState)
+    }
+}
 class DetailsActivity : BatteryActivity()
 
 open class BatteryActivity : ComponentActivity() {
     val app get() = application as VoltApp
+    internal val opening = mutableFloatStateOf(OPENING_MS)
     var allowed by mutableStateOf(false)
     var unrestricted by mutableStateOf(false)
     var installs by mutableStateOf(false)
@@ -148,6 +154,7 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
     val app = host.app
     var intro by rememberSaveable { mutableStateOf(page == Screen.BATTERY && !app.prefs.getBoolean("intro",false)) }
     val error by app.issue.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalOpening provides if (page == Screen.BATTERY) host.opening else null) {
     Box(Modifier.fillMaxSize().background(Base).windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
@@ -162,12 +169,13 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
                             drawLine(ink,p,Offset(16.dp.toPx(),21.dp.toPx()),1.8.dp.toPx(),StrokeCap.Round)
                         }
                     }
-                    Text(page.title,Modifier.semantics { heading() }.padding(start = if (page == Screen.BATTERY) 9.dp else 3.dp).weight(1f),fontSize = if (page == Screen.BATTERY) 24.sp else 21.sp,fontWeight = FontWeight.Bold)
+                    if (page == Screen.BATTERY) Logo(Modifier.padding(start = 9.dp,end = 6.dp).weight(1f).layered(at = 0f),31.sp)
+                    else Text(page.title,Modifier.semantics { heading() }.padding(start = 3.dp).weight(1f),fontSize = 21.sp,fontWeight = FontWeight.Bold)
                     if (page == Screen.BATTERY) {
-                        IconButton(onClick = { host.show(Screen.GUIDE) }) {
+                        IconButton(onClick = { host.show(Screen.GUIDE) },modifier = Modifier.layered()) {
                             Icon(Bulb,tr(R.string.guide_title),Modifier.size(24.dp))
                         }
-                        IconButton(onClick = { host.show(Screen.SETTINGS) }) {
+                        IconButton(onClick = { host.show(Screen.SETTINGS) },modifier = Modifier.layered()) {
                             Icon(Icons.Outlined.Settings,tr(R.string.settings),Modifier.size(24.dp))
                         }
                     }
@@ -196,10 +204,12 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
                 Screen.SKY -> SkyPage(host)
                 Screen.BACKUP -> BackupPage(app)
                 Screen.LANGUAGE -> LanguagePage(app)
+                Screen.THEME -> ThemePage(app)
                 Screen.UPDATE -> UpdatePage(host)
                 Screen.GUIDE -> GuidePage(host)
                 Screen.FEEDBACK -> FeedbackPage(host)
             }
         }
+    }
     }
 }

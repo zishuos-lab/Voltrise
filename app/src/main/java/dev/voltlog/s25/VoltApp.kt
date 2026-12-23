@@ -89,7 +89,13 @@ class VoltApp : Application() {
             moving=p.getBoolean("moving",false),withoutPower=p.getLong("withoutPower",0),
             counterActive=p.getBoolean("counterActive",false))
         BrandCharging.learned = loadNames(p)
+        landscape.value = Landscape.entries.firstOrNull { it.name == p.getString("landscape",null) } ?: Landscape.LAKE
         sky.load()
+    }
+    internal val landscape = MutableStateFlow(Landscape.LAKE)
+    internal fun choose(l: Landscape) {
+        landscape.value = l
+        prefs.edit().putString("landscape",l.name).apply()
     }
     fun configure(c: Config) {
         config.value = c

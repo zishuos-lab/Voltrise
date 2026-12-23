@@ -64,7 +64,7 @@ fun Page(content: @Composable ColumnScope.() -> Unit) {
 }
 @Composable
 fun Group(modifier: Modifier = Modifier,content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(SectionShape).background(Panel).then(modifier),content = content)
+    Column(Modifier.fillMaxWidth().layered().clip(SectionShape).background(Panel).then(modifier),content = content)
 }
 @Composable
 fun Sheet(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {

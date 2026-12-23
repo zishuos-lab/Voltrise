@@ -72,8 +72,18 @@ private fun Metric(title:String,value:String,color:Color,tag:String,modifier:Mod
 @Composable
 private fun Snapshot(l:Live,c:Config,caps:CapacityStats,weather:Weather?,saying:Saying?,review:Review?,onReview:()->Unit,go:(Screen)->Unit) {
     val context=LocalContext.current
+    val app=context.applicationContext as VoltApp
     val r=l.raw
-    val dark=Base.luminance()<.3f
+    // The picture shows the hour. Looking back, it is the hour of that moment.
+    val minute=(review?.at ?: r.time)/60_000
+    val day=remember(minute,java.time.ZoneId.systemDefault()) {
+        val (lat,lon)=Zones.place(context)
+        Daylight.at(minute*60_000,lat,lon)
+    }
+    // At night the words on it turn white, also in the light theme.
+    val look by app.landscape.collectAsStateWithLifecycle()
+    val soft=Base.luminance()<.3f
+    val dark=soft || day.dark
     val ink=if(dark) Color(0xFFF6F6FF) else Color(0xFF222447)
     val plugged=r.plugged!=0
     val health=caps.health(l.soh) ?: if (l.noHealthSource) Availability.ABSENT.label else caps.prompt ?: tr(R.string.learning_short)
@@ -97,9 +107,10 @@ private fun Snapshot(l:Live,c:Config,caps:CapacityStats,weather:Weather?,saying:
             else Modifier.pointerInput(review) {
                 detectHorizontalDragGestures { change,x -> change.consume(); review.share+=x/size.width }
             }).testTag("reading")) {
-            if(review==null) Horizon(r.level/100f,plugged,Modifier.matchParentSize().mirrored(),weather,l.flow)
-            else Horizon(review.level/100f,wired,Modifier.matchParentSize().mirrored(),calm=true)
-            Column(Modifier.fillMaxWidth().padding(start=21.dp,end=18.dp,top=17.dp,bottom=118.dp)) {
+            if(review==null) Horizon(r.level/100f,plugged,Modifier.matchParentSize().mirrored(),weather,l.flow,hour=day,look=look)
+            else Horizon(review.level/100f,wired,Modifier.matchParentSize().mirrored(),calm=true,hour=day,look=look)
+            VoltTheme(dark) {
+            Column(Modifier.fillMaxWidth().layered(170f).padding(start=21.dp,end=18.dp,top=17.dp,bottom=118.dp)) {
                 val heading=review?.label ?: l.heading
                 val sky=weather?.takeIf { review==null }
                 // More bolts for a faster charger, a plain dot when nothing goes in.
@@ -128,10 +139,11 @@ private fun Snapshot(l:Live,c:Config,caps:CapacityStats,weather:Weather?,saying:
                 Text(review?.state ?: eta,Modifier.fillMaxWidth(if(l.slow || review!=null) .93f else .78f),color=ink,fontSize=16.sp,lineHeight=21.sp,fontWeight=FontWeight.Medium)
             }
             ReviewButton(review!=null,Modifier.align(Alignment.BottomEnd).padding(end=12.dp,bottom=4.dp),onReview)
+            }
         }
         if(review!=null) { ReviewBar(review); return@Group }
         if(saying!=null) { SayingRow(saying); RowDivider(false) }
-        Row(Modifier.fillMaxWidth().padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().layered().padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically) {
             Metric(tr(R.string.battery_temperature),r.temp?.let { it.f()+" °C" } ?: l.calibration.availability(false).label,
                 if((r.temp ?: 0.0)>=c.heat) Amber else Color(0xFFF79955),"temp",Modifier.weight(1f)) { go(Screen.HEALTH) }
             VerticalDivider(Modifier.height(32.dp))
@@ -139,7 +151,7 @@ private fun Snapshot(l:Live,c:Config,caps:CapacityStats,weather:Weather?,saying:
                 "health",Modifier.weight(1f)) { go(Screen.HEALTH) }
         }
         RowDivider(false)
-        Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clickable(role=Role.Button) { go(Screen.LIVE) }
+        Row(Modifier.fillMaxWidth().layered().heightIn(min=56.dp).clickable(role=Role.Button) { go(Screen.LIVE) }
             .padding(horizontal=20.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
             Spread(Modifier.weight(1f)) {
                 Text(l.powerLabel,Modifier.padding(end=8.dp),fontSize=16.sp)

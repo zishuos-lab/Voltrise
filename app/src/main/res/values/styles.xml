@@ -1,9 +1,12 @@
 <resources>
     <color name="canvas">#F2F2F4</color>
+    <color name="lake_empty">#D9EFEA</color>
     <style name="Theme.VoltLog" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:windowBackground">@color/canvas</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowSplashScreenBackground">@color/canvas</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/opening</item>
+        <item name="android:windowSplashScreenAnimationDuration">700</item>
     </style>
 </resources>

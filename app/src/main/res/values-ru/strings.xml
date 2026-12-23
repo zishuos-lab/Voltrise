@@ -184,6 +184,12 @@
     <string name="charge_names">Названия зарядок</string>
     <string name="sky_title">Погода на пейзаже</string>
     <string name="backup_title">Резервное копирование</string>
+    <string name="theme_title">Тема главного экрана</string>
+    <string name="theme_lake">Озеро</string>
+    <string name="theme_tide">Прилив</string>
+    <string name="theme_lake_note">Чем больше заряда, тем полнее озеро. Во время зарядки в него падает водопад.</string>
+    <string name="theme_tide_note">При зарядке вода прибывает, при расходе отступает. Когда заряда мало, лодка садится на мель.</string>
+    <string name="theme_note">Нажмите, чтобы выбрать. Погода и время суток видны в обеих темах.</string>
     <string name="language_title">Язык / Language</string>
     <string name="open_by_hand">Откройте вручную в настройках системы</string>
     <string name="back">Назад</string>
@@ -492,7 +498,7 @@
     <string name="update_page_note">Посмотреть, что нового, или скачать вручную в браузере</string>
     <string name="guide_title">Как пользоваться</string>
     <string name="guide_level">Главный экран</string>
-    <string name="guide_level_text">Большое число — это оставшийся заряд. Чем полнее озеро, тем больше заряда.\n\nНиже указано, на сколько его примерно хватит. Нажмите на картинку, чтобы узнать подробнее.</string>
+    <string name="guide_level_text">Большое число — это оставшийся заряд. Чем больше воды на картинке, тем больше заряда.\n\nНиже указано, на сколько его примерно хватит. Нажмите на картинку, чтобы узнать подробнее.</string>
     <string name="guide_charging">Во время зарядки</string>
     <string name="guide_charging_text">Чем больше молний, тем быстрее идёт зарядка.\n\nНа экране блокировки тоже видны заряд и примерное время до полной зарядки. Когда вы отключите зарядное устройство, всё это исчезнет.</string>
     <string name="guide_review">Что было раньше</string>

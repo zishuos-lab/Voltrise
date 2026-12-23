@@ -143,8 +143,43 @@ class LockBarTest {
         assertEquals(full.findViewById<LinearLayout>(R.id.bar_share).width,full.findViewById<LinearLayout>(R.id.bar_share).getChildAt(0).width)
         val slow = picture("$name-slow",live(watts = -1.2,eta = Eta.SLOW).copy(slow = true))
         assertEquals(View.GONE,slow.findViewById<View>(R.id.bar_light).visibility)
-        assertEquals(View.GONE,slow.findViewById<View>(R.id.bar_power).visibility)
+        slow.findViewById<TextView>(R.id.bar_power).let {
+            assertEquals(View.VISIBLE,it.visibility)
+            assertTrue("${it.text}","-1.2 W" in it.text)
+            assertEquals(12f,(it.layoutParams as LinearLayout.LayoutParams).marginStart/it.resources.displayMetrics.density,.5f)
+        }
         picture("$name-early",live(eta = Eta.UNKNOWN,watts = null))
+        // A computer port: little or nothing arrives, and the number is still there.
+        for ((w,text) in listOf(1.6 to "1.6 W",-0.4 to "0.0 W")) {
+            val weak = picture("$name-weak",live(94,w).copy(draining = false)).findViewById<TextView>(R.id.bar_power)
+            assertEquals(View.VISIBLE,weak.visibility)
+            assertTrue("${weak.text}",text in weak.text)
+        }
+    }
+    // Seen on the phone: a computer port that takes and gives. The power has to be there the whole time,
+    // and the warning has to go within half a minute once the battery fills again.
+    @Test fun aWeakPortKeepsItsNumber() {
+        assertEquals("1.5 W",live(97,1.5).copy(draining = true,slow = true).barPower)
+        assertEquals("0.0 W",live(97,-.02).copy(draining = true).barPower)
+        assertEquals("-1.2 W",live(97,-1.2).copy(draining = true).barPower)
+        assertEquals("0.0 W",live(97,-1.2).copy(draining = false).barPower)
+        assertNull(live(100,0.0,BM.BATTERY_STATUS_FULL,Eta.FULL).barPower)
+        assertEquals(15_000L,readPause(false,false,true))
+        assertEquals(60_000L,readPause(false,false,false))
+        assertEquals(3_000L,readPause(false,true,true))
+        for (before in listOf(-125.0,-400.0,-600.0)) {
+            val f = PowerForecast(); val steady = Steady(false)
+            var t = 0L; var warned = false; var gone = -1L
+            repeat(8) { warned = steady.update(t,f.update(t,true,true,97,null,before,5000.0,1_200_000).slow || before < 0); t += 15_000 }
+            assertTrue(warned)
+            val turned = t
+            while (gone < 0 && t < turned+300_000) {
+                val slow = f.update(t,true,true,97,null,380.0,5000.0,1_200_000).slow
+                if (!steady.update(t,slow)) gone = t-turned
+                t += 15_000
+            }
+            assertTrue("after $before mA gone in $gone ms",gone in 0..30_000)
+        }
     }
     @Test fun chinese() = all("zh")
     @Test fun chineseLarge() { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); all("zh-big") }

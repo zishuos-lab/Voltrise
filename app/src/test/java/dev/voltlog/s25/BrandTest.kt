@@ -33,14 +33,16 @@ class BrandTest {
     @Test fun launcherShowsTheNewName() =
         assertEquals("Voltrise",context.applicationInfo.loadLabel(context.packageManager).toString())
 
-    @Test fun iconIsLightWithAnOrangeBoltAndAThemedLayer() {
+    @Test fun iconIsALakeWithAWhiteBoltAndAThemedLayer() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
         val b = draw(icon,"icon")
-        val bolt = b.getPixel(216,216); val edge = b.getPixel(216,400)
-        assertTrue(Color.red(bolt) > 230 && Color.blue(bolt) < 110)
-        assertTrue(Color.luminance(edge) > .6f)
+        assertEquals("the bolt",Color.WHITE,b.getPixel(216,216))
+        assertTrue("light around the lake",Color.luminance(b.getPixel(216,400)) > .8f)
+        val above = b.getPixel(110,150); val below = b.getPixel(216,370)
+        assertTrue("light water above, deep water below",Color.green(above) > Color.blue(above) && Color.blue(below) > Color.green(below))
         val mono = draw(icon.monochrome!!,"icon-mono",Color.DKGRAY)
-        assertEquals(Color.WHITE,mono.getPixel(216,216))
+        assertEquals("the bolt is left out",Color.DKGRAY,mono.getPixel(216,216))
+        assertEquals(Color.WHITE,mono.getPixel(130,216))
         assertEquals(Color.DKGRAY,mono.getPixel(216,400))
     }
 }
