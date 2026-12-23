@@ -11,10 +11,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
@@ -42,6 +44,7 @@ fun Preferences(host: BatteryActivity) {
     val running by app.monitoring.collectAsStateWithLifecycle()
     val c by app.config.collectAsStateWithLifecycle()
     val sky by app.sky.state.collectAsStateWithLifecycle()
+    val update by app.updates.state.collectAsStateWithLifecycle()
     Page {
         DeviceCard { host.show(Screen.ABOUT) }
         Group {
@@ -50,7 +53,7 @@ fun Preferences(host: BatteryActivity) {
         Group {
             SettingRow(Symbol.BELL,tr(R.string.alerts_title),listOfNotNull(
                 if (c.fullAlert) "${c.limit}%" else null,if (c.hotAlert) "${c.heat} °C" else null
-            ).joinToString("   ·   ").ifEmpty { tr(R.string.off) }) { host.show(Screen.REMINDERS) }
+            ).joinToString("   ·   ").ifEmpty { tr(if (c.plugAlert) R.string.on else R.string.off) }) { host.show(Screen.REMINDERS) }
             RowDivider()
             SettingRow(Symbol.SHIELD,tr(R.string.background)) { host.show(Screen.ACCESS) }
         }
@@ -73,6 +76,8 @@ fun Preferences(host: BatteryActivity) {
             SettingRow(Symbol.GLOBE,tr(R.string.language_title),Language.current?.own ?: tr(R.string.follow_system)) { host.show(Screen.LANGUAGE) }
             RowDivider()
             SettingRow(Symbol.SKY,tr(R.string.sky_title),if (!sky.on) tr(R.string.off) else if (sky.widget != null) tr(R.string.sky_follow_phone) else sky.place?.name ?: tr(R.string.sky_here)) { host.show(Screen.SKY) }
+            RowDivider()
+            SettingRow(Symbol.UPDATE,tr(R.string.update_title),update.release?.let { tr(R.string.update_found,it.version) }) { host.show(Screen.UPDATE) }
             RowDivider()
             SettingRow(Symbol.INFO,tr(R.string.about)) { host.show(Screen.ABOUT) }
         }
@@ -110,6 +115,10 @@ fun About(host: BatteryActivity) {
                 peak?.let { "${it.f(2)} W" } ?: tr(R.string.no_record))
         }
         Group {
+            SettingRow(Symbol.BULB,tr(R.string.guide_title)) { host.show(Screen.GUIDE) }
+            RowDivider()
+            SettingRow(Symbol.TALK,tr(R.string.feedback_title)) { host.show(Screen.FEEDBACK) }
+            RowDivider()
             SettingRow(Symbol.REPORT,tr(R.string.detection)) { host.show(Screen.RECOGNITION) }
         }
         Sheet {
@@ -133,6 +142,7 @@ fun About(host: BatteryActivity) {
 fun Reminders(host: BatteryActivity) {
     val app = host.app
     val c by app.config.collectAsStateWithLifecycle()
+    val live by app.live.collectAsStateWithLifecycle()
     Page {
         if (!host.allowed) Group {
             SettingRow(Symbol.BELL,tr(R.string.notify_allow),tr(R.string.notify_needed)) { host.notifications() }
@@ -151,6 +161,27 @@ fun Reminders(host: BatteryActivity) {
             }
             AnimatedVisibility(visible = c.hotAlert) {
                 SystemRange(tr(R.string.heat_alert),c.heat,32,50," °C") { app.configure(app.config.value.copy(heat = it)) }
+            }
+        }
+        Group {
+            Box(Modifier.padding(horizontal = 19.dp)) {
+                Toggle(tr(R.string.plug_alert),c.plugAlert,Symbol.PLUG) { app.configure(c.copy(plugAlert = it)) }
+            }
+        }
+        Group {
+            Box(Modifier.padding(horizontal = 19.dp)) {
+                Toggle(tr(R.string.lock_bar),c.lockBar,Symbol.BATTERY) { app.configure(c.copy(lockBar = it)) }
+            }
+            // The same picture as in the notification, as long as a charger is connected.
+            val charging = live?.takeIf { it.raw.kind != 0 }
+            AnimatedVisibility(visible = c.lockBar) {
+                Column(Modifier.padding(start = 19.dp,end = 19.dp,bottom = 17.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (charging != null) AndroidView({ android.widget.FrameLayout(it) },Modifier.fillMaxWidth().testTag("bar")) { box ->
+                        val view = chargeBar(box.context,charging)
+                        if (box.childCount == 0) box.addView(view.apply(box.context,box)) else view.reapply(box.context,box.getChildAt(0))
+                    }
+                    Hint(tr(R.string.lock_bar_note))
+                }
             }
         }
         Box(Modifier.padding(horizontal = 19.dp)) {

@@ -189,3 +189,7 @@ val Live.noticeText get() = when {
     raw.kind != 0 && draining -> tr(R.string.draining)
     else -> statusText
 }
+
+// Second line of the notification after plugging in. The first one is the charger.
+val Live.plugText get() = listOfNotNull("${raw.level}%",
+    if (status == Power.FULL) status.label else watts?.takeIf { it > 0 }?.let(::powerText)).joinToString(" · ")

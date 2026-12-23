@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 
 enum class Screen(private val words: Int) {
     BATTERY(R.string.app_name), LIVE(R.string.live_data), HEALTH(R.string.health_and_heat), SETTINGS(R.string.settings), HISTORY(R.string.history), USAGE(R.string.usage_today),
-    DEBUG(R.string.debug_title), LINK(R.string.advanced), REMINDERS(R.string.alerts_title), ACCESS(R.string.background), ABOUT(R.string.about), RECOGNITION(R.string.detection), NAMES(R.string.charge_names), SKY(R.string.sky_title), BACKUP(R.string.backup_title), LANGUAGE(R.string.language_title);
+    DEBUG(R.string.debug_title), LINK(R.string.advanced), REMINDERS(R.string.alerts_title), ACCESS(R.string.background), ABOUT(R.string.about), RECOGNITION(R.string.detection), NAMES(R.string.charge_names), SKY(R.string.sky_title), BACKUP(R.string.backup_title), LANGUAGE(R.string.language_title), UPDATE(R.string.update_title), GUIDE(R.string.guide_title), FEEDBACK(R.string.feedback_title);
     val title get() = tr(words)
 }
 
@@ -48,6 +48,7 @@ open class BatteryActivity : ComponentActivity() {
     val app get() = application as VoltApp
     var allowed by mutableStateOf(false)
     var unrestricted by mutableStateOf(false)
+    var installs by mutableStateOf(false)
     private val ask = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshAccess() }
     private val askPlace = registerForActivityResult(ActivityResultContracts.RequestPermission()) { locateSkyNow() }
     private val askWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -87,6 +88,7 @@ open class BatteryActivity : ComponentActivity() {
     }
     private fun refreshAccess() {
         allowed = getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
+        installs = packageManager.canRequestPackageInstalls()
         unrestricted = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
     }
     fun notifications() {
@@ -98,6 +100,13 @@ open class BatteryActivity : ComponentActivity() {
     fun optimize() {
         open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,Uri.parse("package:$packageName")),
             Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    }
+    fun installSettings() = open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:$packageName")),
+        Intent(Settings.ACTION_SECURITY_SETTINGS))
+    fun browse(page: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(page))) }.onFailure {
+            Toast.makeText(this,tr(R.string.no_browser),Toast.LENGTH_LONG).show()
+        }
     }
     fun appSettings() = open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName")))
     fun batterySettings() = open(Intent(Intent.ACTION_POWER_USAGE_SUMMARY),Intent(Settings.ACTION_SETTINGS))
@@ -112,6 +121,7 @@ open class BatteryActivity : ComponentActivity() {
         super.onResume()
         refreshAccess()
         app.bridge.checkLink()
+        app.updates.checkIfDue()
         if (app.enabled) {
             app.syncRecovery()
             app.restoreRecorder()
@@ -154,6 +164,9 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
                     }
                     Text(page.title,Modifier.semantics { heading() }.padding(start = if (page == Screen.BATTERY) 9.dp else 3.dp).weight(1f),fontSize = if (page == Screen.BATTERY) 24.sp else 21.sp,fontWeight = FontWeight.Bold)
                     if (page == Screen.BATTERY) {
+                        IconButton(onClick = { host.show(Screen.GUIDE) }) {
+                            Icon(Bulb,tr(R.string.guide_title),Modifier.size(24.dp))
+                        }
                         IconButton(onClick = { host.show(Screen.SETTINGS) }) {
                             Icon(Icons.Outlined.Settings,tr(R.string.settings),Modifier.size(24.dp))
                         }
@@ -183,6 +196,9 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
                 Screen.SKY -> SkyPage(host)
                 Screen.BACKUP -> BackupPage(app)
                 Screen.LANGUAGE -> LanguagePage(app)
+                Screen.UPDATE -> UpdatePage(host)
+                Screen.GUIDE -> GuidePage(host)
+                Screen.FEEDBACK -> FeedbackPage(host)
             }
         }
     }

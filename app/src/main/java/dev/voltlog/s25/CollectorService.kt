@@ -55,6 +55,8 @@ class CollectorService : Service() {
     private var draining = Steady(false)
     private var slowNow = Steady(false)
     private var status = Steady(Power.UNKNOWN)
+    private val popup = PlugPopup()
+    private val keyguard by lazy { getSystemService(android.app.KeyguardManager::class.java) }
     private var language = ""
     private var connectedAt = -1L
     private var lastFields = emptyList<String?>()
@@ -121,6 +123,7 @@ class CollectorService : Service() {
         app.running.value = true
         val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
             addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
             addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED)
         }
         registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED)
@@ -140,7 +143,7 @@ class CollectorService : Service() {
             }
             queue.trySend(Signal())
             while (isActive) {
-                val wait = if (powerManager.isInteractive || tracker.pending) SETTLE_MS
+                val wait = if (popup.busy) 1000L else if (powerManager.isInteractive || tracker.pending) SETTLE_MS
                     else if (active?.kind != 0 && active?.locked == false) 15000L else 60000L
                 val signal = withTimeoutOrNull(wait) { queue.receive() } ?: Signal()
                 if (signal.finish) {
@@ -189,6 +192,7 @@ class CollectorService : Service() {
     override fun onDestroy() {
         if (registered) unregisterReceiver(receiver)
         io.cancel()
+        notices.cancel(Notices.BAR)
         app.running.value = false
         app.live.value = null
         super.onDestroy()
@@ -333,5 +337,16 @@ class CollectorService : Service() {
         app.live.value = l
         app.issue.value = null
         notices.update(l)
+        val locked = keyguard?.isKeyguardLocked == true
+        if (c.lockBar && raw.kind != 0 && (locked || !screen)) notices.bar(l) else notices.hideBar()
+        // Only a cable that went in while recording. A restart in the middle of a charge is no news.
+        val connected = c.plugAlert && new && !broken && prev != null && raw.kind != 0
+        when (popup.next(raw.mono,raw.kind != 0,connected,signal?.let { modeTitle(s) },(watts ?: 0.0) > 0,
+            screen && !locked)) {
+            PlugPopup.Step.SHOW -> notices.plugged(l,popup.left(raw.mono),true)
+            PlugPopup.Step.REFRESH -> notices.plugged(l,popup.left(raw.mono),false)
+            PlugPopup.Step.CLEAR -> notices.cancel(Notices.PLUG)
+            PlugPopup.Step.NONE -> {}
+        }
     }
 }

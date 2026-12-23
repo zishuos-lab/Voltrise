@@ -217,7 +217,8 @@ object Charger {
 
 data class Config(
     val limit: Int = 85, val heat: Int = 42, val fullAlert: Boolean = true, val hotAlert: Boolean = true,
-    val scale: Scale = Scale.AUTO, val direction: Polarity = Polarity.AUTO, val rules: List<Rule> = emptyList()
+    val scale: Scale = Scale.AUTO, val direction: Polarity = Polarity.AUTO, val rules: List<Rule> = emptyList(),
+    val plugAlert: Boolean = true, val lockBar: Boolean = true
 )
 fun Calibration.polarity(c: Config) = direction(c.direction)
 fun Calibration.scale(c: Config) = if (c.scale == Scale.AUTO) inferred else c.scale

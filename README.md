@@ -10,7 +10,7 @@ A battery monitor for Android with no ads, no account and no payments. The home 
 
 ## Download
 
-Get the APK from [Releases](../../releases/latest) and open it on your phone. Android asks you to allow the installation, because the app does not come from a store.
+Get the APK from [Releases](../../releases/latest) and open it on your phone. Android asks you to allow the installation, because the app does not come from a store. From version 1.10.0 on, the app can find and install later versions itself.
 
 ## What it does
 
@@ -20,6 +20,9 @@ Get the APK from [Releases](../../releases/latest) and open it on your phone. An
 - **One plain sentence.** For example, when the phone will be full, or whether today drains faster than usual. The phone is only compared with its own past.
 - **Battery health.** Estimated from real charges and marked as an estimate.
 - **Alerts** for a charge level and for high temperature.
+- **On the lock screen while charging.** Level, power and time left. More bolts mean faster charging. It goes away when you unplug.
+- **Updates in the app.** One notification for each new version. Nothing is downloaded or installed until you say so.
+- **A guide in large type**, behind the light bulb on the home page.
 - **Weather in the picture** (optional). Rain outside means rain on the lake.
 - **Five languages.** English, Simplified Chinese, Russian, Spanish and Arabic. The app follows the phone's language, or you can pick one in its settings.
 - **Backup.** Export all records to a file and import them on another phone.
@@ -35,7 +38,8 @@ The pictures below show the Chinese interface.
 ## Privacy
 
 - Battery records stay on the phone. They are never uploaded.
-- The internet is used only for the optional weather picture, which is off by default. It sends an approximate position (about 10 km) or a city name that you type to [Open-Meteo](https://open-meteo.com/). On Samsung phones the app can read the phone's own weather widget instead.
+- The internet is used for two things only. The first is looking for a new version about once a day, on GitHub and, if needed, on the [download page at pgyer.com](https://www.pgyer.com/voltrise), which also opens in mainland China. Nothing about you or your battery is sent, and you can switch the daily check off.
+- The second is the optional weather picture, which is off by default. It sends an approximate position (about 10 km) or a city name that you type to [Open-Meteo](https://open-meteo.com/). On Samsung phones the app can read the phone's own weather widget instead.
 - Backup files are not encrypted. Keep them somewhere you trust.
 
 ## Requirements

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light that runs along the lit part, from the plug towards the tip. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="300dp" android:height="8dp" android:viewportWidth="300" android:viewportHeight="8">
+            <group android:name="first" android:translateX="-120">
+                <path android:pathData="M0,0H120V8H0Z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="120" android:endY="0">
+                            <item android:offset="0" android:color="#00FFFFFF" />
+                            <item android:offset="0.8" android:color="#D9FFFFFF" />
+                            <item android:offset="1" android:color="#00FFFFFF" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+            </group>
+            <group android:name="second" android:translateX="-60">
+                <path android:pathData="M0,0H60V8H0Z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="60" android:endY="0">
+                            <item android:offset="0" android:color="#00FFFFFF" />
+                            <item android:offset="0.8" android:color="#99FFFFFF" />
+                            <item android:offset="1" android:color="#00FFFFFF" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="first">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="translateX" android:valueFrom="-120" android:valueTo="300" android:valueType="floatType"
+                android:duration="2200" android:startOffset="0" android:repeatCount="infinite" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+    <target android:name="second">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="translateX" android:valueFrom="-60" android:valueTo="300" android:valueType="floatType"
+                android:duration="2200" android:startOffset="700" android:repeatCount="infinite" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+</animated-vector>

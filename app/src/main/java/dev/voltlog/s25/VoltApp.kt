@@ -36,6 +36,7 @@ class VoltApp : Application() {
     }
     val backup by lazy { BackupDesk(this,scope) }
     val bridge by lazy { Bridge(this, scope) }
+    val updates by lazy { UpdateDesk(this,scope) }
     val config = MutableStateFlow(Config())
     val live = MutableStateFlow<Live?>(null)
     val sky by lazy { WeatherDesk(this) { prefs } }
@@ -60,6 +61,7 @@ class VoltApp : Application() {
         Words.app = this
         loadSavedSettings()
         bridge.init()
+        updates.load()
     }
     internal fun loadSavedSettings() {
         val p = prefs
@@ -74,7 +76,7 @@ class VoltApp : Application() {
         }.getOrDefault(emptyList())
         config.value = Config(p.getInt("limit",85),p.getInt("temp",42),
             p.getBoolean("full",true),p.getBoolean("hot",true),
-            Scale.valueOf(p.getString("unit","AUTO")!!), Polarity.valueOf(p.getString("sign","AUTO")!!),rules)
+            Scale.valueOf(p.getString("unit","AUTO")!!), Polarity.valueOf(p.getString("sign","AUTO")!!),rules,p.getBoolean("plug",true),p.getBoolean("lockBar",true))
         calibration.value = Calibration(Scale.valueOf(p.getString("detected","AUTO")!!),
             p.getInt("in",0),p.getInt("out",0),p.getBoolean("cross",false),
             Polarity.entries.firstOrNull { it.name == p.getString("counterDirection",null) } ?: Polarity.AUTO,
@@ -94,7 +96,7 @@ class VoltApp : Application() {
         val rules = JSONArray()
         c.rules.forEach { rules.put(JSONArray().put(it.key).put(it.value).put(it.mode.name)) }
         prefs.edit().putInt("limit",c.limit).putInt("temp",c.heat).putBoolean("full",c.fullAlert)
-            .putBoolean("hot",c.hotAlert).putString("unit",c.scale.name).putString("sign",c.direction.name)
+            .putBoolean("hot",c.hotAlert).putBoolean("plug",c.plugAlert).putBoolean("lockBar",c.lockBar).putString("unit",c.scale.name).putString("sign",c.direction.name)
             .putString("rules",rules.toString()).apply()
     }
     private fun loadNames(p: android.content.SharedPreferences) = runCatching {

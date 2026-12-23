@@ -118,6 +118,7 @@ class LanguageTest {
     private fun pages(lang: String) {
         org.robolectric.shadows.ShadowBuild.setManufacturer("samsung")
         org.robolectric.shadows.ShadowBuild.setBrand("samsung")
+        org.robolectric.shadows.ShadowBuild.setModel("SM-S9380")
         val now = System.currentTimeMillis(); seed(now)
         val page = mutableStateOf(Screen.BATTERY); val scale = mutableStateOf(1f)
         ui.runOnIdle {

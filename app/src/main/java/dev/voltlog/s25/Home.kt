@@ -1,5 +1,6 @@
 package dev.voltlog.s25
 
+import androidx.compose.ui.res.painterResource
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -101,15 +102,19 @@ private fun Snapshot(l:Live,c:Config,caps:CapacityStats,weather:Weather?,saying:
             Column(Modifier.fillMaxWidth().padding(start=21.dp,end=18.dp,top=17.dp,bottom=118.dp)) {
                 val heading=review?.label ?: l.heading
                 val sky=weather?.takeIf { review==null }
+                // More bolts for a faster charger, a plain dot when nothing goes in.
+                val speed=l.speed.takeIf { review==null }
+                val mark=if (speed==null) 7.dp else (15f*(16+15*(maxOf(speed,1)-1))/22).dp
                 val headingStyle=TextStyle(fontSize=15.sp,lineHeight=21.sp,fontWeight=FontWeight.Medium)
                 val measurer=rememberTextMeasurer()
                 BoxWithConstraints { val room=maxWidth; Row(verticalAlignment=Alignment.CenterVertically) {
-                    Box(Modifier.size(7.dp).background(if(wired) Color(0xFF14AC84) else Blue,CircleShape))
+                    if (speed!=null) Image(painterResource(SPEED[speed]),null,Modifier.height(15.dp).width(mark).testTag("speed$speed"))
+                    else Box(Modifier.size(mark).background(if(wired) Color(0xFF14AC84) else Blue,CircleShape))
                     Spacer(Modifier.width(7.dp))
                     Text(heading,Modifier.weight(1f).testTag("heading"),color=ink,fontSize=15.sp,lineHeight=21.sp,fontWeight=FontWeight.Medium)
                     if (sky!=null) {
                         // Next to a long charger name only the temperature is written, the picture shows the rest.
-                        val width=with(LocalDensity.current) { (room-34.dp).roundToPx() }-
+                        val width=with(LocalDensity.current) { (room-27.dp-mark).roundToPx() }-
                             measurer.measure(sky.text,TextStyle(fontSize=14.sp)).size.width
                         val fits=width>0 && measurer.measure(heading,headingStyle,constraints=Constraints(maxWidth=width))
                             .let { it.lineCount<=2 && it.multiParagraph.minIntrinsicWidth<=width }
@@ -163,6 +168,7 @@ fun Home(host:BatteryActivity) {
     val records = displayRecords(app,live?.session)
     val l=live
     val sky by app.sky.state.collectAsStateWithLifecycle()
+    val update by app.updates.state.collectAsStateWithLifecycle()
     val owner=androidx.lifecycle.compose.LocalLifecycleOwner.current
     var notice by remember { mutableStateOf<RecordingGap?>(null) }
     LaunchedEffect(owner,app) {
@@ -218,6 +224,9 @@ fun Home(host:BatteryActivity) {
             if(!running) Button(onClick={app.monitor(true)}) { Text(tr(R.string.monitoring_start)) }
             else LinearProgressIndicator(Modifier.fillMaxWidth())
         }
+        update.release?.let { r -> Group {
+            SettingRow(Symbol.UPDATE,tr(R.string.update_found,r.version),tr(R.string.update_tap)) { go(Screen.UPDATE) }
+        } }
         if (!host.allowed || !host.unrestricted) Group {
             if (!host.allowed) SettingRow(Symbol.BELL,tr(R.string.notify_on),tr(R.string.notify_on_note),host::notifications)
             if (!host.allowed && !host.unrestricted) RowDivider()

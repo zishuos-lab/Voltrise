@@ -257,7 +257,7 @@ class DeviceSmokeTest {
         assertEquals(37,app.applicationInfo.targetSdkVersion)
         val requested = app.packageManager.getPackageInfo(app.packageName,android.content.pm.PackageManager.GET_PERMISSIONS)
             .requestedPermissions.orEmpty()
-        assertTrue("android.permission.INTERNET" in requested) // weather landscape, off until the user agrees
+        assertTrue("android.permission.INTERNET" in requested) // version check, and the weather landscape once the user agrees
         assertFalse("android.permission.ACCESS_FINE_LOCATION" in requested)
         assertFalse("android.permission.ACCESS_BACKGROUND_LOCATION" in requested)
         assertFalse(app.sky.state.value.on)
