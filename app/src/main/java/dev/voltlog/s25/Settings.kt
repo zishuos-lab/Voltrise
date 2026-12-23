@@ -81,6 +81,8 @@ fun Preferences(host: BatteryActivity) {
             RowDivider()
             SettingRow(Symbol.THEME,tr(R.string.theme_title),tr(look.title)) { host.show(Screen.THEME) }
             RowDivider()
+            SettingRow(Symbol.WIDGET,tr(R.string.widget_title)) { host.show(Screen.WIDGETS) }
+            RowDivider()
             SettingRow(Symbol.SKY,tr(R.string.sky_title),if (!sky.on) tr(R.string.off) else if (sky.widget != null) tr(R.string.sky_follow_phone) else sky.place?.name ?: tr(R.string.sky_here)) { host.show(Screen.SKY) }
             RowDivider()
             SettingRow(Symbol.UPDATE,tr(R.string.update_title),update.release?.let { tr(R.string.update_found,it.version) }) { host.show(Screen.UPDATE) }

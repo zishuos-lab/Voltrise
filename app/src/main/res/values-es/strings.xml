@@ -519,4 +519,17 @@
     <string name="feedback_adds">Se añadirá: %1$s</string>
     <string name="feedback_send">Continuar en GitHub</string>
     <string name="feedback_note">GitHub se abre en el navegador con todo escrito. Hace falta una cuenta de GitHub para enviarlo. Cualquiera puede leer lo que envíes, así que no escribas nombres, teléfonos ni otros datos personales. Los registros de la batería no se incluyen.</string>
+    <string name="widget_title">Widgets</string>
+    <string name="widget_circle">Lago redondo</string>
+    <string name="widget_bar">Barra de agua</string>
+    <string name="widget_scene">Pequeño paisaje</string>
+    <string name="widget_circle_note">El agua del círculo es la carga. Un rayo se enciende al cargar.</string>
+    <string name="widget_bar_note">Ocupa una sola fila. El agua sube de un extremo al otro.</string>
+    <string name="widget_scene_note">La imagen de la página principal, con el mismo tema y la misma hora del día.</string>
+    <string name="widget_add">Añadir a la pantalla</string>
+    <string name="widget_tip">Toca un widget para abrir Voltrise. Puedes usar los tres a la vez.</string>
+    <string name="widget_hold">Para mover, ampliar o quitar uno, mantenlo pulsado en la pantalla de inicio.</string>
+    <string name="widget_by_hand">Mantén pulsado un espacio vacío de la pantalla de inicio, toca Widgets y busca Voltrise.</string>
+    <string name="widget_full">Llena en %1$s</string>
+    <string name="widget_lasts">Quedan %1$s</string>
 </resources>

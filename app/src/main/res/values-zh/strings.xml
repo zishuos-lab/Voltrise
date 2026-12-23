@@ -519,4 +519,17 @@
     <string name="feedback_adds">会一起附上：%1$s</string>
     <string name="feedback_send">去 GitHub 提交</string>
     <string name="feedback_note">会在浏览器里打开 GitHub，内容已经填好，需要登录 GitHub 账号才能提交。提交的内容所有人都能看到，请不要写姓名、电话等个人信息。电池记录不会附上。</string>
+    <string name="widget_title">桌面小组件</string>
+    <string name="widget_circle">水位圆</string>
+    <string name="widget_bar">水位条</string>
+    <string name="widget_scene">小风景</string>
+    <string name="widget_circle_note">圆里的水就是电量，充电时闪电亮起。</string>
+    <string name="widget_bar_note">只占一行，水从左往右涨。</string>
+    <string name="widget_scene_note">首页的风景放到桌面，主题和昼夜一起跟着变。</string>
+    <string name="widget_add">添加到桌面</string>
+    <string name="widget_tip">点一下小组件，就能打开 Voltrise。三种可以同时放。</string>
+    <string name="widget_hold">想换地方、拉大或移除，在桌面上长按它。</string>
+    <string name="widget_by_hand">长按桌面空白处，点「小组件」，再找到 Voltrise。</string>
+    <string name="widget_full">%1$s充满</string>
+    <string name="widget_lasts">还能用 %1$s</string>
 </resources>

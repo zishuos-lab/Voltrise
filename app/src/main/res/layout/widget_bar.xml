@@ -1,0 +1,17 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_pill" android:clipToOutline="true">
+    <ImageView android:id="@+id/widget_picture" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical"
+        android:paddingHorizontal="24dp" android:baselineAligned="false">
+        <TextView android:id="@+id/widget_level" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="32dp" android:includeFontPadding="false" android:textColor="@color/widget_bar_ink"
+            android:textStyle="bold" android:letterSpacing="-0.02" android:maxLines="1" tools:text="62%" />
+        <ImageView android:id="@+id/widget_bolt" android:layout_width="20dp" android:layout_height="24dp" android:src="@drawable/widget_bolt"
+            android:layout_marginStart="5dp" android:visibility="gone" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/widget_note" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginStart="10dp"
+            android:gravity="end|center_vertical" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9dp" android:autoSizeMaxTextSize="16dp"
+            android:includeFontPadding="false" android:textColor="@color/widget_bar_ink" android:textStyle="bold" android:maxLines="2" tools:text="7 h left" />
+    </LinearLayout>
+</FrameLayout>

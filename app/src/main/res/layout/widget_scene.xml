@@ -1,0 +1,15 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_card" android:clipToOutline="true">
+    <ImageView android:id="@+id/widget_picture" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="centerCrop" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+        android:weightSum="100" android:paddingStart="16dp" android:paddingEnd="12dp" android:paddingTop="11dp">
+        <TextView android:id="@+id/widget_note" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="14"
+            android:gravity="start|center_vertical" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="20dp"
+            android:includeFontPadding="false" android:textColor="@color/widget_ink" android:textStyle="bold" android:maxLines="1" tools:text="Charging" />
+        <TextView android:id="@+id/widget_level" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="28"
+            android:gravity="start|center_vertical" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14dp" android:autoSizeMaxTextSize="90dp"
+            android:includeFontPadding="false" android:textColor="@color/widget_ink" android:textStyle="bold" android:letterSpacing="-0.02" android:maxLines="1" tools:text="62%" />
+    </LinearLayout>
+</FrameLayout>

@@ -10,8 +10,8 @@ android {
         applicationId = "dev.voltlog.s25"
         minSdk = 34
         targetSdk = 37
-        versionCode = 26
-        versionName = "1.13.0"
+        versionCode = 27
+        versionName = "1.14.0"
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
     // The language can be changed inside the app, so a store bundle must carry all of them.

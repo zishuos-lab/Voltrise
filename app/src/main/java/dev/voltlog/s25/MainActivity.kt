@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 
 enum class Screen(private val words: Int) {
     BATTERY(R.string.app_name), LIVE(R.string.live_data), HEALTH(R.string.health_and_heat), SETTINGS(R.string.settings), HISTORY(R.string.history), USAGE(R.string.usage_today),
-    DEBUG(R.string.debug_title), LINK(R.string.advanced), REMINDERS(R.string.alerts_title), ACCESS(R.string.background), ABOUT(R.string.about), RECOGNITION(R.string.detection), NAMES(R.string.charge_names), SKY(R.string.sky_title), BACKUP(R.string.backup_title), LANGUAGE(R.string.language_title), UPDATE(R.string.update_title), GUIDE(R.string.guide_title), FEEDBACK(R.string.feedback_title), THEME(R.string.theme_title);
+    DEBUG(R.string.debug_title), LINK(R.string.advanced), REMINDERS(R.string.alerts_title), ACCESS(R.string.background), ABOUT(R.string.about), RECOGNITION(R.string.detection), NAMES(R.string.charge_names), SKY(R.string.sky_title), BACKUP(R.string.backup_title), LANGUAGE(R.string.language_title), UPDATE(R.string.update_title), GUIDE(R.string.guide_title), FEEDBACK(R.string.feedback_title), THEME(R.string.theme_title), WIDGETS(R.string.widget_title);
     val title get() = tr(words)
 }
 
@@ -205,6 +205,7 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
                 Screen.BACKUP -> BackupPage(app)
                 Screen.LANGUAGE -> LanguagePage(app)
                 Screen.THEME -> ThemePage(app)
+                Screen.WIDGETS -> WidgetPage(app)
                 Screen.UPDATE -> UpdatePage(host)
                 Screen.GUIDE -> GuidePage(host)
                 Screen.FEEDBACK -> FeedbackPage(host)

@@ -342,6 +342,7 @@ class CollectorService : Service() {
         app.live.value = l
         app.issue.value = null
         notices.update(l)
+        app.widgets.follow(l,screen)
         val locked = keyguard?.isKeyguardLocked == true
         if (c.lockBar && raw.kind != 0 && (locked || !screen)) notices.bar(l) else notices.hideBar()
         // Only a cable that went in while recording. A restart in the middle of a charge is no news.

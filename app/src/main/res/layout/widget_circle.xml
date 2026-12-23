@@ -1,0 +1,15 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_card" android:clipToOutline="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+        android:gravity="center_horizontal" android:weightSum="100" android:paddingHorizontal="10dp">
+        <ImageView android:id="@+id/widget_picture" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="47"
+            android:layout_marginTop="11dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/widget_level" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="31"
+            android:gravity="center" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12dp" android:autoSizeMaxTextSize="90dp"
+            android:includeFontPadding="false" android:textColor="@color/widget_ink" android:textStyle="bold" android:letterSpacing="-0.02" android:maxLines="1" tools:text="62%" />
+        <TextView android:id="@+id/widget_note" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="22"
+            android:gravity="top|center_horizontal" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="22dp"
+            android:includeFontPadding="false" android:textColor="@color/widget_dim" android:paddingBottom="8dp" android:maxLines="2" tools:text="7 h left" />
+    </LinearLayout>
+</FrameLayout>

@@ -519,4 +519,17 @@
     <string name="feedback_adds">This will be added: %1$s</string>
     <string name="feedback_send">Continue on GitHub</string>
     <string name="feedback_note">GitHub opens in the browser with everything filled in. You need a GitHub account to send it. Anyone can read what you send, so leave out names, phone numbers and other personal details. Battery records are not included.</string>
+    <string name="widget_title">Home screen widgets</string>
+    <string name="widget_circle">Round lake</string>
+    <string name="widget_bar">Water bar</string>
+    <string name="widget_scene">Little landscape</string>
+    <string name="widget_circle_note">The water in the circle is the charge. A bolt lights up while charging.</string>
+    <string name="widget_bar_note">Takes just one row. The water rises from one end to the other.</string>
+    <string name="widget_scene_note">The picture of the home page, with the same theme and time of day.</string>
+    <string name="widget_add">Add to home screen</string>
+    <string name="widget_tip">Tap a widget to open Voltrise. You can use all three at once.</string>
+    <string name="widget_hold">To move, resize or remove one, hold it on the home screen.</string>
+    <string name="widget_by_hand">Hold an empty spot on the home screen, tap Widgets and look for Voltrise.</string>
+    <string name="widget_full">Full in %1$s</string>
+    <string name="widget_lasts">%1$s left</string>
 </resources>

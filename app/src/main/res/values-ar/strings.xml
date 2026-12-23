@@ -519,4 +519,17 @@
     <string name="feedback_adds">سيُضاف: %1$s</string>
     <string name="feedback_send">المتابعة على GitHub</string>
     <string name="feedback_note">يُفتح GitHub في المتصفح وكل شيء مكتوب. تحتاج إلى حساب GitHub للإرسال. يمكن للجميع قراءة ما ترسله، فلا تكتب الأسماء أو أرقام الهواتف أو أي بيانات شخصية. لا تُرفق سجلات البطارية.</string>
+    <string name="widget_title">أدوات الشاشة الرئيسية</string>
+    <string name="widget_circle">البحيرة الدائرية</string>
+    <string name="widget_bar">شريط الماء</string>
+    <string name="widget_scene">المشهد الصغير</string>
+    <string name="widget_circle_note">الماء في الدائرة هو الشحن المتبقي. يضيء البرق أثناء الشحن.</string>
+    <string name="widget_bar_note">يشغل صفًا واحدًا فقط، ويرتفع الماء من طرف إلى آخر.</string>
+    <string name="widget_scene_note">صورة الصفحة الرئيسية بنفس المظهر ووقت اليوم.</string>
+    <string name="widget_add">إضافة إلى الشاشة</string>
+    <string name="widget_tip">اضغط على الأداة لفتح Voltrise. يمكنك استخدام الثلاث معًا.</string>
+    <string name="widget_hold">لنقل الأداة أو تكبيرها أو إزالتها، اضغط عليها مطولًا في الشاشة الرئيسية.</string>
+    <string name="widget_by_hand">اضغط مطولًا على مكان فارغ في الشاشة الرئيسية، ثم اضغط على الأدوات وابحث عن Voltrise.</string>
+    <string name="widget_full">تمتلئ خلال %1$s</string>
+    <string name="widget_lasts">يتبقى نحو %1$s</string>
 </resources>

@@ -1,0 +1,7 @@
+<resources>
+    <color name="widget_card">#FCFCFE</color>
+    <color name="widget_ink">#101012</color>
+    <color name="widget_dim">#63646A</color>
+    <color name="widget_bar_ink">#12323A</color>
+    <color name="widget_bolt">#0C7492</color>
+</resources>

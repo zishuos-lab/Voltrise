@@ -34,6 +34,7 @@ class VoltApp : Application() {
         editor.apply()
         currentDesign.value = next
     }
+    internal val widgets by lazy { WidgetDesk(this,scope) }
     val backup by lazy { BackupDesk(this,scope) }
     val bridge by lazy { Bridge(this, scope) }
     val updates by lazy { UpdateDesk(this,scope) }
@@ -55,6 +56,7 @@ class VoltApp : Application() {
             monitoring.value = value
             if (!value) recorderStart.clear()
             syncRecovery()
+            widgets.refresh()
         }
     override fun onCreate() {
         super.onCreate()
@@ -96,6 +98,12 @@ class VoltApp : Application() {
     internal fun choose(l: Landscape) {
         landscape.value = l
         prefs.edit().putString("landscape",l.name).apply()
+        widgets.refresh()
+    }
+    // Another language, or the tablet turned.
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        widgets.refresh()
     }
     fun configure(c: Config) {
         config.value = c

@@ -519,4 +519,17 @@
     <string name="feedback_adds">Будет добавлено: %1$s</string>
     <string name="feedback_send">Продолжить на GitHub</string>
     <string name="feedback_note">GitHub откроется в браузере, всё уже будет заполнено. Для отправки нужна учётная запись GitHub. Отправленный текст увидят все, поэтому не указывайте имена, телефоны и другие личные данные. Записи о батарее не прилагаются.</string>
+    <string name="widget_title">Виджеты</string>
+    <string name="widget_circle">Круглое озеро</string>
+    <string name="widget_bar">Полоса воды</string>
+    <string name="widget_scene">Маленький пейзаж</string>
+    <string name="widget_circle_note">Вода в круге показывает заряд. Во время зарядки загорается молния.</string>
+    <string name="widget_bar_note">Занимает один ряд. Вода прибывает от края к краю.</string>
+    <string name="widget_scene_note">Картинка с главной страницы, с той же темой и временем суток.</string>
+    <string name="widget_add">Добавить на экран</string>
+    <string name="widget_tip">Нажмите на виджет, чтобы открыть Voltrise. Можно поставить все три.</string>
+    <string name="widget_hold">Чтобы переместить, растянуть или убрать виджет, удерживайте его на главном экране.</string>
+    <string name="widget_by_hand">Удерживайте пустое место на главном экране, нажмите «Виджеты» и найдите Voltrise.</string>
+    <string name="widget_full">Полная через %1$s</string>
+    <string name="widget_lasts">Хватит на %1$s</string>
 </resources>
