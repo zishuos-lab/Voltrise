@@ -8,6 +8,10 @@ A battery monitor for Android with no ads, no account and no payments. The home 
 
 *All screenshots use sample data. The app's interface is in Chinese only for now.*
 
+## Download
+
+Get the APK from [Releases](../../releases/latest) and open it on your phone. Android asks you to allow the installation, because the app does not come from a store.
+
 ## What it does
 
 - **Charge records.** Start, end, duration and peak power of every charge, and how long each part took, such as 80% to 90%.
