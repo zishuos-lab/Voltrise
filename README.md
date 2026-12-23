@@ -1,0 +1,54 @@
+# Voltrise
+
+**English** · [简体中文](README.zh-CN.md)
+
+A battery monitor for Android with no ads, no account and no payments. The home page is a lake: it grows and shrinks with the battery, and a waterfall fills it while the phone is charging.
+
+![Home page: full, charging and low battery](docs/home.png)
+
+*All screenshots use sample data. The app's interface is in Chinese only for now.*
+
+## What it does
+
+- **Charge records.** Start, end, duration and peak power of every charge, and how long each part took, such as 80% to 90%.
+- **Look back.** Slide to any moment of the last 24 hours to see the level, the temperature and whether the phone was plugged in.
+- **Daily use.** How much was used and charged on each of the last seven days, with a curve for each day.
+- **One plain sentence.** For example, when the phone will be full, or whether today drains faster than usual. The phone is only compared with its own past.
+- **Battery health.** Estimated from real charges and marked as an estimate.
+- **Alerts** for a charge level and for high temperature.
+- **Weather in the picture** (optional). Rain outside means rain on the lake.
+- **Backup.** Export all records to a file and import them on another phone.
+
+![Looking back, and the parts of one charge](docs/look-back.png)
+
+![Dark mode and weather](docs/weather.png)
+
+## Privacy
+
+- Battery records stay on the phone. They are never uploaded.
+- The internet is used only for the optional weather picture, which is off by default. It sends an approximate position (about 10 km) or a city name that you type to [Open-Meteo](https://open-meteo.com/). On Samsung phones the app can read the phone's own weather widget instead.
+- Backup files are not encrypted. Keep them somewhere you trust.
+
+## Requirements
+
+- Android 14 or later.
+- Developed and tested mainly on a Galaxy S25 Ultra, and also tried on an Honor tablet. Other devices should work, but some do not report current or charger type, and then those values are left out.
+- [Shizuku](https://shizuku.rikka.app/) is optional and only adds a ranking of battery use by app.
+
+## Build
+
+You need JDK 21 and the Android SDK with API 37. Set `ANDROID_HOME`, then run:
+
+```
+./gradlew :app:testDebugUnitTest :app:assembleRelease
+```
+
+The release APK in `app/build/outputs/apk/release` is unsigned, so sign it with your own key. A build signed with a different key cannot be installed over another copy of Voltrise.
+
+## Credits
+
+Weather data by [Open-Meteo](https://open-meteo.com/), CC BY 4.0. Its free service is for non-commercial use.
+
+## License
+
+Voltrise is free software under the [GNU General Public License v3.0](LICENSE). If you share a changed version, you must share its source code under the same license.
