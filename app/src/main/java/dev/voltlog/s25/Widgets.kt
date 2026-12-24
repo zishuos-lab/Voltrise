@@ -41,7 +41,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import java.time.ZoneId
 import kotlin.math.*
 import kotlinx.coroutines.CoroutineScope
@@ -54,7 +57,12 @@ import kotlinx.coroutines.launch
 enum class WidgetKind(val title: Int,val note: Int,internal val layout: Int,internal val provider: Class<out BatteryWidget>,internal val size: SizeF) {
     CIRCLE(R.string.widget_circle,R.string.widget_circle_note,R.layout.widget_circle,CircleWidget::class.java,SizeF(160f,160f)),
     BAR(R.string.widget_bar,R.string.widget_bar_note,R.layout.widget_bar,BarWidget::class.java,SizeF(320f,76f)),
-    SCENE(R.string.widget_scene,R.string.widget_scene_note,R.layout.widget_scene,SceneWidget::class.java,SizeF(160f,160f))
+    SCENE(R.string.widget_scene,R.string.widget_scene_note,R.layout.widget_scene,SceneWidget::class.java,SizeF(160f,160f)),
+    DEVICE_ROW(R.string.widget_device_row,R.string.widget_device_row_note,R.layout.widget_near_row,DeviceRowWidget::class.java,SizeF(320f,92f)),
+    DEVICE_LIST(R.string.widget_device_list,R.string.widget_device_list_note,R.layout.widget_near_column,DeviceListWidget::class.java,SizeF(320f,160f)),
+    DEVICE_PAIR(R.string.widget_device_pair,R.string.widget_device_pair_note,R.layout.widget_near_column,DevicePairWidget::class.java,SizeF(160f,160f));
+    // Shows earbuds and watches, not the phone.
+    val devices get() = this >= DEVICE_ROW
 }
 
 // The system calls these when a widget is added or resized, after a restart and after an update.
@@ -105,6 +113,7 @@ internal class WidgetDesk(private val app: VoltApp,private val scope: CoroutineS
     private var shown: List<Any?>? = null
     private var words: List<Any?>? = null
     private var at = 0L
+    private var asked = 0L
 
     private fun placed(k: WidgetKind) = runCatching { manager.getAppWidgetIds(ComponentName(app,k.provider)) }.getOrNull() ?: IntArray(0)
     val canAdd get() = runCatching { manager.isRequestPinAppWidgetSupported }.getOrDefault(false)
@@ -112,20 +121,27 @@ internal class WidgetDesk(private val app: VoltApp,private val scope: CoroutineS
     // After each reading. A new level or a charger shows at once, also with the screen off. The time
     // left and the light of the day only while somebody can see them, and at most once a minute.
     fun follow(l: Live,screen: Boolean) {
+        // Earbuds and watches are asked only for a widget that is there, and only while somebody can see it.
+        if (screen && (app.devices.news || l.raw.mono-asked !in 0..<30_000)) {
+            asked = l.raw.mono
+            app.devices.tend(scope,WidgetKind.entries.any { it.devices && placed(it).isNotEmpty() })
+        }
         val g = glance(l)
         val main = listOf(g.level,g.charging,g.plugged,g.flow > 0)
         val rest = listOf(g.state,g.time,l.raw.time/600_000)
         val urgent = main != shown
         if (!urgent && (rest == words || !screen || l.raw.mono-at in 0..<60_000)) return
         shown = main; words = rest; at = l.raw.mono
-        refresh()
+        refresh(WidgetKind.entries.filter { !it.devices })
     }
-    fun refresh() {
-        val all = WidgetKind.entries.map { it to placed(it) }.filter { it.second.isNotEmpty() }
+    fun devices() = refresh(WidgetKind.entries.filter { it.devices })
+    fun refresh(kinds: List<WidgetKind> = WidgetKind.entries) {
+        val all = kinds.map { it to placed(it) }.filter { it.second.isNotEmpty() }
         if (all.isNotEmpty()) scope.launch(line) { for ((k,ids) in all) draw(k,ids) }
     }
     fun show(k: WidgetKind,ids: IntArray,done: () -> Unit) {
         scope.launch(line) { try { draw(k,ids) } finally { done() } }
+        if (k.devices) app.devices.tend(scope,true)
     }
     internal fun draw(k: WidgetKind,ids: IntArray) {
         for (id in ids) runCatching {
@@ -144,6 +160,7 @@ internal class WidgetDesk(private val app: VoltApp,private val scope: CoroutineS
 
     // share: how many sizes are sent together. All pictures of one widget have a common limit.
     fun picture(k: WidgetKind,size: SizeF,share: Int = 1,g: Glance = app.glance(),look: Landscape = app.landscape.value,day: Daylight = now()): RemoteViews {
+        if (k.devices) return devicePicture(app,k,size,share)
         val rtl = Words.rtl
         val v = RemoteViews(app.packageName,k.layout)
         fun image(w: Float,h: Float,draw: DrawScope.(Boolean) -> Unit) {
@@ -174,10 +191,9 @@ internal class WidgetDesk(private val app: VoltApp,private val scope: CoroutineS
                 val ink = if (day.dark) 0xFFF6F6FF.toInt() else 0xFF222447.toInt()
                 for (id in intArrayOf(R.id.widget_level,R.id.widget_note)) v.setColorInt(id,"setTextColor",ink,0xFFF6F6FF.toInt())
             }
+            else -> {}
         }
-        v.setTextViewText(R.id.widget_level,g.level?.let { n -> ltr("$n%").let { s ->
-            SpannableString(s).apply { s.indexOf('%').let { setSpan(RelativeSizeSpan(.58f),it,it+1,0) } }
-        } } ?: "—")
+        v.setTextViewText(R.id.widget_level,percentText(g.level))
         v.setTextViewText(R.id.widget_note,numbers(if (k == WidgetKind.SCENE) g.state else g.time))
         v.setInt(android.R.id.background,"setLayoutDirection",if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
         v.setOnClickPendingIntent(android.R.id.background,PendingIntent.getActivity(app,40,
@@ -190,7 +206,11 @@ internal class WidgetDesk(private val app: VoltApp,private val scope: CoroutineS
     }
 }
 
-private fun paint(w: Int,h: Int,draw: DrawScope.() -> Unit): Bitmap {
+internal fun percentText(level: Int?): CharSequence = level?.let { n -> ltr("$n%").let { s ->
+    SpannableString(s).apply { s.indexOf('%').let { setSpan(RelativeSizeSpan(.58f),it,it+1,0) } }
+} } ?: "—"
+
+internal fun paint(w: Int,h: Int,draw: DrawScope.() -> Unit): Bitmap {
     val b = Bitmap.createBitmap(w.coerceAtLeast(1),h.coerceAtLeast(1),Bitmap.Config.ARGB_8888)
     CanvasDrawScope().draw(Density(1f),LayoutDirection.Ltr,Canvas(b.asImageBitmap()),Size(b.width.toFloat(),b.height.toFloat()),draw)
     return b
@@ -253,7 +273,14 @@ internal fun DrawScope.channel(g: Glance,night: Boolean) {
 }
 
 @Composable
-fun WidgetPage(app: VoltApp) {
+fun WidgetPage(host: BatteryActivity) {
+    val app = host.app
+    val near by app.devices.state.collectAsStateWithLifecycle()
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(near.on,owner) { if (near.on) owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { app.devices.watch() } }
+    // Something to look at while no device is connected.
+    val sample = !near.on || near.kept.isEmpty()
+    val shown = if (sample) Nearby(true,read = true,kept = SAMPLE) else near
     val context = LocalContext.current
     val live by app.live.collectAsStateWithLifecycle()
     val on by app.monitoring.collectAsStateWithLifecycle()
@@ -266,18 +293,19 @@ fun WidgetPage(app: VoltApp) {
                 // The real widget on a piece of home screen.
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                     .background(Brush.linearGradient(two(0xFFAFC6DA,0xFFDFD6E0))).padding(horizontal = 14.dp,vertical = 18.dp),contentAlignment = Alignment.Center) {
-                    val views = remember(k,seen,look,context) { app.widgets.picture(k,k.size,g = seen,look = look) }
-                    AndroidView({ FrameLayout(it) },Modifier.then(if (k == WidgetKind.BAR) Modifier.widthIn(max = k.size.width.dp).fillMaxWidth() else Modifier.width(k.size.width.dp))
+                    val views = if (k.devices) remember(k,shown,context) { devicePicture(app,k,k.size,1,shown) }
+                        else remember(k,seen,look,context) { app.widgets.picture(k,k.size,g = seen,look = look) }
+                    AndroidView({ FrameLayout(it) },Modifier.then(if (k.size.width > 300f) Modifier.widthIn(max = k.size.width.dp).fillMaxWidth() else Modifier.width(k.size.width.dp))
                         .height(k.size.height.dp).testTag("widget${k.name}")) { box ->
                         box.removeAllViews()
                         box.addView(views.apply(box.context,box))
                     }
                 }
                 Text(tr(k.title),Modifier.padding(start = 7.dp,top = 12.dp).semantics { heading() },fontSize = 18.sp,lineHeight = 25.sp,fontWeight = FontWeight.SemiBold)
-                Box(Modifier.padding(start = 7.dp,end = 7.dp,top = 3.dp,bottom = if (canAdd) 12.dp else 4.dp)) { Hint(tr(k.note)) }
-                if (canAdd) Button(onClick = { if (!app.widgets.add(k)) Toast.makeText(context,tr(R.string.widget_by_hand),Toast.LENGTH_LONG).show() },
+                Box(Modifier.padding(start = 7.dp,end = 7.dp,top = 3.dp,bottom = if (canAdd) 12.dp else 4.dp)) { Hint(if (k.devices && sample) "${tr(k.note)} ${tr(R.string.near_sample)}" else tr(k.note)) }
+                if (canAdd) Button(onClick = { if (k.devices && !near.on) host.startDevices() else if (!app.widgets.add(k)) Toast.makeText(context,tr(R.string.widget_by_hand),Toast.LENGTH_LONG).show() },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("add${k.name}")) {
-                    Text(tr(R.string.widget_add),fontSize = 17.sp,fontWeight = FontWeight.SemiBold)
+                    Text(tr(if (k.devices && !near.on) R.string.near_turn_on else R.string.widget_add),fontSize = 17.sp,fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -285,6 +313,7 @@ fun WidgetPage(app: VoltApp) {
             if (!canAdd) Hint(tr(R.string.widget_by_hand))
             Hint(tr(R.string.widget_tip))
             Hint(tr(R.string.widget_hold))
+            Hint(tr(R.string.near_tip))
         }
     }
 }

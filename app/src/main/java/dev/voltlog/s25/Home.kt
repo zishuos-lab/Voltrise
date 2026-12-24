@@ -180,6 +180,7 @@ fun Home(host:BatteryActivity) {
     val records = displayRecords(app,live?.session)
     val l=live
     val sky by app.sky.state.collectAsStateWithLifecycle()
+    val near by app.devices.state.collectAsStateWithLifecycle()
     val update by app.updates.state.collectAsStateWithLifecycle()
     val owner=androidx.lifecycle.compose.LocalLifecycleOwner.current
     var notice by remember { mutableStateOf<RecordingGap?>(null) }
@@ -236,6 +237,7 @@ fun Home(host:BatteryActivity) {
             if(!running) Button(onClick={app.monitor(true)}) { Text(tr(R.string.monitoring_start)) }
             else LinearProgressIndicator(Modifier.fillMaxWidth())
         }
+        DevicesCard(host)
         update.release?.let { r -> Group {
             SettingRow(Symbol.UPDATE,tr(R.string.update_found,r.version),tr(R.string.update_tap)) { go(Screen.UPDATE) }
         } }
@@ -258,7 +260,10 @@ fun Home(host:BatteryActivity) {
             }
         } else if (l != null) {
             // One question at a time.
-            if (BrandCharging.question(android.os.Build.MANUFACTURER,l.session,l.raw.direction>0)==null) SkyCard(host)
+            if (BrandCharging.question(android.os.Build.MANUFACTURER,l.session,l.raw.direction>0)==null) {
+                if (!sky.asked && !sky.on) SkyCard(host)
+                else if (remember(l.raw.time/60_000,near) { app.devices.worthAsking() }) DevicesQuestion(host)
+            }
             TypeQuestion(app,l)
         }
         ChargeSummary(l,records.firstOrNull { it.kind != 0 },c) { go(Screen.HISTORY) }

@@ -1,0 +1,6 @@
+<resources>
+    <!-- By this name the phone finds a watch that has Voltrise. -->
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>voltrise_battery</item>
+    </string-array>
+</resources>

@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Only for the weather landscape. Approximate location is enough. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Only for the battery levels of connected earbuds and other devices, after the user turned that on. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <queries>
         <!-- Its weather widget, shown only after the user agrees. -->
@@ -59,6 +62,18 @@
         <receiver android:name=".SceneWidget" android:exported="false" android:label="@string/widget_scene">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_scene" />
+        </receiver>
+        <receiver android:name=".DeviceRowWidget" android:exported="false" android:label="@string/widget_device_row">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_device_row" />
+        </receiver>
+        <receiver android:name=".DeviceListWidget" android:exported="false" android:label="@string/widget_device_list">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_device_list" />
+        </receiver>
+        <receiver android:name=".DevicePairWidget" android:exported="false" android:label="@string/widget_device_pair">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_device_pair" />
         </receiver>
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>

@@ -38,6 +38,7 @@ internal val Bulb = ImageVector.Builder("Bulb",24.dp,24.dp,24f,24f).apply {
 internal enum class Chapter(val icon: Symbol, val title: Int, val text: Int, val page: Screen?) {
     LEVEL(Symbol.BATTERY,R.string.guide_level,R.string.guide_level_text,null),
     CHARGING(Symbol.PLUG,R.string.guide_charging,R.string.guide_charging_text,null),
+    DEVICES(Symbol.PODS,R.string.guide_devices,R.string.guide_devices_text,null),
     REVIEW(Symbol.HISTORY,R.string.guide_review,R.string.guide_review_text,Screen.HISTORY),
     HEALTH(Symbol.REPORT,R.string.guide_health,R.string.guide_health_text,Screen.HEALTH),
     ALERTS(Symbol.BELL,R.string.guide_alerts,R.string.guide_alerts_text,Screen.REMINDERS),

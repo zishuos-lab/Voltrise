@@ -25,11 +25,14 @@ Get the APK from [Releases](../../releases/latest) and open it on your phone. An
 - **A guide in large type**, behind the light bulb on the home page.
 - **Two pictures to choose from.** A lake, or a beach where the tide rises with the battery. The sky follows the time of day where you are, from dawn to deep night.
 - **Home screen widgets.** A round lake, a water bar or a little landscape. Add them under Settings, Home screen widgets.
+- **Earbuds and watch.** With your consent, the home page shows the battery of connected Bluetooth devices: left, right and case for earbuds that report them. Three more widgets show the same on the home screen. A device that reports no level says so; nothing is guessed. A Galaxy Watch or another Wear OS watch needs the small watch app, see below.
 - **Weather in the picture** (optional). Rain outside means rain on the lake.
 - **Five languages.** English, Simplified Chinese, Russian, Spanish and Arabic. The app follows the phone's language, or you can pick one in its settings.
 - **Backup.** Export all records to a file and import them on another phone.
 
 ![The three home screen widgets](docs/widgets.png)
+
+![The three widgets for earbuds and watch](docs/devices.png)
 
 The pictures below show the Chinese interface.
 
@@ -39,11 +42,16 @@ The pictures below show the Chinese interface.
 
 ![Dark mode and weather](docs/weather.png)
 
+## Watch app (optional)
+
+A Wear OS watch does not tell other apps its battery level, so Voltrise needs a small app on the watch. It is the zip file next to the APK in [Releases](../../releases/latest). It has to be installed with `adb install` over wireless debugging, so it is for people who know how to do that. Without it, everything else works, and the watch shows no level. It was tried on a Galaxy Watch7.
+
 ## Privacy
 
 - Battery records stay on the phone. They are never uploaded.
 - The internet is used for two things only. The first is looking for a new version about once a day, on GitHub and, if needed, on the [download page at pgyer.com](https://www.pgyer.com/voltrise), which also opens in mainland China. Nothing about you or your battery is sent, and you can switch the daily check off.
 - The second is the optional weather picture, which is off by default. It sends an approximate position (about 10 km) or a city name that you type to [Open-Meteo](https://open-meteo.com/). On Samsung phones the app can read the phone's own weather widget instead.
+- The battery of Bluetooth devices is off until you turn it on, and needs the permission for nearby devices. It is read while the app is open, or every few minutes with the screen on if you use one of its widgets. Names and levels stay in memory. They are neither saved nor sent.
 - Backup files are not encrypted. Keep them somewhere you trust.
 
 ## Requirements
@@ -60,6 +68,8 @@ You need JDK 21 and the Android SDK with API 37. Set `ANDROID_HOME`, then run:
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
+The watch app is the module `watch`: `./gradlew :watch:assembleRelease`. Phone and watch app must be signed with the same key, or they cannot talk to each other.
+
 The release APK in `app/build/outputs/apk/release` is unsigned, so sign it with your own key. A build signed with a different key cannot be installed over another copy of Voltrise.
 
 ## Translations
@@ -71,6 +81,8 @@ To add a language, translate `values/strings.xml` into a new folder, then add th
 ## Credits
 
 Weather data by [Open-Meteo](https://open-meteo.com/), CC BY 4.0. Its free service is for non-commercial use.
+
+The link to the watch uses Google's Play services library for Wear OS, which is not open source.
 
 ## License
 

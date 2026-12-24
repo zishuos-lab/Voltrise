@@ -47,6 +47,7 @@ fun Preferences(host: BatteryActivity) {
     val running by app.monitoring.collectAsStateWithLifecycle()
     val c by app.config.collectAsStateWithLifecycle()
     val sky by app.sky.state.collectAsStateWithLifecycle()
+    val near by app.devices.state.collectAsStateWithLifecycle()
     val look by app.landscape.collectAsStateWithLifecycle()
     val update by app.updates.state.collectAsStateWithLifecycle()
     Page {
@@ -84,6 +85,10 @@ fun Preferences(host: BatteryActivity) {
             SettingRow(Symbol.WIDGET,tr(R.string.widget_title)) { host.show(Screen.WIDGETS) }
             RowDivider()
             SettingRow(Symbol.SKY,tr(R.string.sky_title),if (!sky.on) tr(R.string.off) else if (sky.widget != null) tr(R.string.sky_follow_phone) else sky.place?.name ?: tr(R.string.sky_here)) { host.show(Screen.SKY) }
+            RowDivider()
+            Box(Modifier.padding(horizontal = 19.dp)) {
+                Toggle(tr(R.string.devices_switch),near.on,Symbol.PODS) { if (it) host.startDevices() else app.devices.turn(false) }
+            }
             RowDivider()
             SettingRow(Symbol.UPDATE,tr(R.string.update_title),update.release?.let { tr(R.string.update_found,it.version) }) { host.show(Screen.UPDATE) }
             RowDivider()

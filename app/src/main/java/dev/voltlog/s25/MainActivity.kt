@@ -57,6 +57,20 @@ open class BatteryActivity : ComponentActivity() {
     var installs by mutableStateOf(false)
     private val ask = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshAccess() }
     private val askPlace = registerForActivityResult(ActivityResultContracts.RequestPermission()) { locateSkyNow() }
+    private var askedAt = 0L
+    private val askNear = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        app.devices.turn(ok)
+        if (!ok) {
+            Toast.makeText(this,tr(R.string.devices_refused),Toast.LENGTH_LONG).show()
+            // An answer faster than a person means that the system no longer asks.
+            if (android.os.SystemClock.elapsedRealtime()-askedAt < 400) appSettings()
+        }
+    }
+    fun startDevices() {
+        if (app.devices.allowed()) return app.devices.turn(true)
+        askedAt = android.os.SystemClock.elapsedRealtime()
+        askNear.launch(Manifest.permission.BLUETOOTH_CONNECT)
+    }
     private val askWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         val id = app.prefs.getInt("skyPending",-1)
         app.prefs.edit().remove("skyPending").apply()
@@ -128,6 +142,7 @@ open class BatteryActivity : ComponentActivity() {
         refreshAccess()
         app.bridge.checkLink()
         app.updates.checkIfDue()
+        app.devices.load()
         if (app.enabled) {
             app.syncRecovery()
             app.restoreRecorder()
@@ -205,7 +220,7 @@ internal fun BatteryRoot(host: BatteryActivity, page: Screen) {
                 Screen.BACKUP -> BackupPage(app)
                 Screen.LANGUAGE -> LanguagePage(app)
                 Screen.THEME -> ThemePage(app)
-                Screen.WIDGETS -> WidgetPage(app)
+                Screen.WIDGETS -> WidgetPage(host)
                 Screen.UPDATE -> UpdatePage(host)
                 Screen.GUIDE -> GuidePage(host)
                 Screen.FEEDBACK -> FeedbackPage(host)

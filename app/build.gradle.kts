@@ -10,8 +10,8 @@ android {
         applicationId = "dev.voltlog.s25"
         minSdk = 34
         targetSdk = 37
-        versionCode = 27
-        versionName = "1.14.0"
+        versionCode = 29
+        versionName = "1.16.0"
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
     // The language can be changed inside the app, so a store bundle must carry all of them.
@@ -51,6 +51,10 @@ dependencies {
     implementation("androidx.room:room-ktx:2.7.2")
     ksp("androidx.room:room-compiler:2.7.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // The link to a watch. Used only when Voltrise is installed on it as well.
+    implementation("com.google.android.gms:play-services-wearable:20.0.1")
+    // Google's library brings a very old one, which does not fit the permission questions of this app.
+    constraints { implementation("androidx.fragment:fragment:1.8.5") }
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")

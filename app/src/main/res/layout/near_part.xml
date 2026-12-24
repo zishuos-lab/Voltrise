@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="12dp" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:baselineAligned="false">
+        <TextView android:id="@+id/near_label" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="7dp" android:autoSizeMaxTextSize="13dp" android:includeFontPadding="false"
+            android:textColor="@color/widget_dim" android:maxLines="1" tools:text="Left" />
+        <TextView android:id="@+id/near_level" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="3dp" android:textSize="13.5dp"
+            android:includeFontPadding="false" android:textColor="@color/widget_ink" android:textStyle="bold" android:letterSpacing="-0.02" android:maxLines="1" tools:text="82%" />
+    </LinearLayout>
+    <ImageView android:id="@+id/near_gauge" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="2dp" android:scaleType="fitXY" android:importantForAccessibility="no" />
+</LinearLayout>

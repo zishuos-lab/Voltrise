@@ -41,6 +41,7 @@ class VoltApp : Application() {
     val config = MutableStateFlow(Config())
     val live = MutableStateFlow<Live?>(null)
     val sky by lazy { WeatherDesk(this) { prefs } }
+    val devices by lazy { DeviceDesk(this,{ widgets.devices() }) { prefs } }
     val running = MutableStateFlow(false)
     val issue = MutableStateFlow<String?>(null)
     val peak = MutableStateFlow<String?>(null)
@@ -93,6 +94,7 @@ class VoltApp : Application() {
         BrandCharging.learned = loadNames(p)
         landscape.value = Landscape.entries.firstOrNull { it.name == p.getString("landscape",null) } ?: Landscape.LAKE
         sky.load()
+        devices.load()
     }
     internal val landscape = MutableStateFlow(Landscape.LAKE)
     internal fun choose(l: Landscape) {

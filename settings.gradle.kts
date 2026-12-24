@@ -4,6 +4,7 @@ pluginManagement {
             content {
                 includeGroupByRegex("com\\.android.*")
                 includeGroupByRegex("com\\.google\\.testing.*")
+                includeGroupByRegex("com\\.google\\.android\\.gms.*")
                 includeGroupByRegex("androidx.*")
             }
         }
@@ -18,6 +19,7 @@ dependencyResolutionManagement {
             content {
                 includeGroupByRegex("com\\.android.*")
                 includeGroupByRegex("com\\.google\\.testing.*")
+                includeGroupByRegex("com\\.google\\.android\\.gms.*")
                 includeGroupByRegex("androidx.*")
             }
         }
@@ -26,3 +28,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "VoltLog"
 include(":app")
+include(":watch")
